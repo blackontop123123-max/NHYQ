@@ -1,1061 +1,1240 @@
 --==================================================
 -- NHYQ ADVANCED ماب نسخ-shs09qp23 & COPY GUI
--- COMBINED DESIGN, ULTRA-FAST EXECUTION & PUBLIC BUBBLE CHAT
+-- ULTRA CRIMSON DESIGN + COMPACT TOP + SMOOTH SCROLL
+-- + CUSTOM FLOATING ASSET BUTTON + FIRE SPARKS
+-- + HIGHLIGHTED SELECTED TARGET + REAL DELAYS (0.25 / 0.50 / 1)
 --==================================================
 
 local players = game:GetService("Players")
 local replicatedStorage = game:GetService("ReplicatedStorage")
-local userInputService = game:GetService("UserInputService")
 local tweenService = game:GetService("TweenService")
 local coreGui = game:GetService("CoreGui")
 local soundService = game:GetService("SoundService")
 local textChatService = game:GetService("TextChatService")
 local chatService = game:GetService("Chat")
 local httpService = game:GetService("HttpService")
+local runService = game:GetService("RunService")
 local localPlayer = players.LocalPlayer
 
+local FLOATING_ICON_ID = "rbxassetid://101992970574064"
+local CLICK_SOUND_ID = "rbxassetid://121950888274883"
+
 print("==================================================")
-print("NHYQ SCRIPT - FASTEST PUBLIC BUBBLE CHAT (3 BUBBLES)")
+print("NHYQ SCRIPT - COMPACT CRIMSON GUI + SMOOTH SCROLL")
 print("==================================================")
 
--- نظام حفظ وتخزين التبويبات في ملفات اللعبة (يبقى محفوظاً بعد إعادة التشغيل)
+-- حفظ وتحميل التبويبات المخصصة
 local fileName = "NHYQ_CustomTabs.json"
+
 local function saveCustomTabs(tabsTable)
-  pcall(function()
-    if writefile then
-      local encoded = httpService:JSONEncode(tabsTable)
-      writefile(fileName, encoded)
-    end
-  end)
+	pcall(function()
+		if writefile then
+			writefile(fileName, httpService:JSONEncode(tabsTable))
+		end
+	end)
 end
 
 local function loadCustomTabs()
-  local success, result = pcall(function()
-    if readfile and isfile and isfile(fileName) then
-      local content = readfile(fileName)
-      return httpService:JSONDecode(content)
-    end
-  end)
-  if success and type(result) == "table" then
-    return result
-  end
-  return {}
+	local ok, decoded = pcall(function()
+		if readfile and isfile and isfile(fileName) then
+			return httpService:JSONDecode(readfile(fileName))
+		end
+	end)
+	return (ok and type(decoded) == "table") and decoded or {}
 end
 
--- ضبط إعدادات الشات الأصلي لإظهار 3 رسائل فوق بعضها
+-- ضبط فقاعات الشات
 pcall(function()
-  local bubbleConfig = textChatService:FindFirstChild("BubbleChatConfiguration")
-  if bubbleConfig then
-    bubbleConfig.Enabled = true
-    bubbleConfig.MaxBubbles = 3
-  end
+	local bubbleConfig = textChatService:FindFirstChild("BubbleChatConfiguration")
+	if bubbleConfig then
+		bubbleConfig.Enabled = true
+		bubbleConfig.MaxBubbles = 3
+	end
 end)
 
--- الصوت
+-- صوت النقر
 local clickSound = Instance.new("Sound")
 clickSound.Name = "ClickSound"
-clickSound.SoundId = "rbxassetid://121950888274883"
-clickSound.Volume = 0.6
+clickSound.SoundId = CLICK_SOUND_ID
+clickSound.Volume = 0.65
 clickSound.Parent = soundService
 
--- وظيفة إظهار الشات لأعلى سرعة ولجميع اللاعبين في السيرفر
+local function playClick()
+	pcall(function()
+		clickSound.TimePosition = 0
+		clickSound:Play()
+	end)
+end
+
+-- إظهار فقاعة الشات وإرسال الرسالة
 local function showNativeChatBubble(msgText)
-  local char = localPlayer.Character
-  if not char then return end
-  local head = char:FindFirstChild("Head")
-  if not head then return end
+	local char = localPlayer.Character
+	local head = char and char:FindFirstChild("Head")
+	if head then
+		pcall(function()
+			chatService:Chat(head, msgText, Enum.ChatColor.White)
+		end)
+	end
 
-  pcall(function()
-    chatService:Chat(head, msgText, Enum.ChatColor.White)
-  end)
-
-  task.spawn(function()
-    pcall(function()
-      if textChatService.ChatVersion == Enum.ChatVersion.TextChatService then
-        local textChannels = textChatService:FindFirstChild("TextChannels")
-        local generalChannel = textChannels and textChannels:FindFirstChild("RBXGeneral")
-        if generalChannel then
-          generalChannel:SendAsync(msgText)
-        end
-      else
-        local defaultChatEvents = replicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
-        if defaultChatEvents then
-          local sayMessageRequest = defaultChatEvents:FindFirstChild("SayMessageRequest")
-          if sayMessageRequest then
-            sayMessageRequest:FireServer(msgText, "All")
-          end
-        end
-      end
-    end)
-  end)
+	task.spawn(function()
+		pcall(function()
+			if textChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+				local textChannels = textChatService:FindFirstChild("TextChannels")
+				local generalChannel = textChannels and textChannels:FindFirstChild("RBXGeneral")
+				if generalChannel then
+					generalChannel:SendAsync(msgText)
+				end
+			else
+				local defaultChatEvents = replicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
+				local sayMessageRequest = defaultChatEvents and defaultChatEvents:FindFirstChild("SayMessageRequest")
+				if sayMessageRequest then
+					sayMessageRequest:FireServer(msgText, "All")
+				end
+			end
+		end)
+	end)
 end
 
 local function f1(p1)
-  return (pcall(function()
-    local dataService = replicatedStorage:FindFirstChild("RemoteEvents")
-      and replicatedStorage.RemoteEvents:FindFirstChild("DataService")
-
-    if dataService and dataService:IsA("RemoteEvent") then
-      dataService:FireServer(unpack({ [1] = p1 }))
-    end
-  end))
+	return pcall(function()
+		local remoteEvents = replicatedStorage:FindFirstChild("RemoteEvents")
+		local dataService = remoteEvents and remoteEvents:FindFirstChild("DataService")
+		if dataService and dataService:IsA("RemoteEvent") then
+			dataService:FireServer(p1)
+		end
+	end)
 end
 
 local hdAdminHDClient = replicatedStorage:FindFirstChild("HDAdminHDClient")
-  or replicatedStorage:FindFirstChild("Remotes")
+	or replicatedStorage:FindFirstChild("Remotes")
 
 local requestCommandSilent
-
 if hdAdminHDClient then
-  local signals = hdAdminHDClient:FindFirstChild("Signals") or hdAdminHDClient
-  if signals then
-    requestCommandSilent = signals:FindFirstChild("RequestCommandSilent")
-  end
+	local signals = hdAdminHDClient:FindFirstChild("Signals") or hdAdminHDClient
+	requestCommandSilent = signals and signals:FindFirstChild("RequestCommandSilent")
 end
 
 local function f2(p2)
-  if not requestCommandSilent then
-    return false
-  end
-  return (pcall(function() requestCommandSilent:InvokeServer(p2) end))
+	if not requestCommandSilent then
+		return false
+	end
+	return pcall(function()
+		requestCommandSilent:InvokeServer(p2)
+	end)
 end
 
 local function f3(p3)
-  showNativeChatBubble(p3)
-
-  task.spawn(function()
-    f2(p3)
-  end)
-
-  task.spawn(function()
-    f1(p3)
-  end)
-
-  return true
+	showNativeChatBubble(p3)
+	task.spawn(f2, p3)
+	task.spawn(f1, p3)
+	return true
 end
 
-local v2 = {}
-local v3 = {}
-local v4 = false
-local v5 = "normal"
-local v6 = true 
-local v7 = false
+local v2 = {} -- الضحايا المحددون
+local v3 = {} -- الضحايا المحفوظون
+local isRunning = false
+local v5 = "normal" -- virtual | mystic | normal
+local loopEnabled = true
 local selectedDelay = 0
 
 local baseTabs = {
-  { name = "نسخ نظام جديد", commands = "/re sa /explode sa /kill sa /damage sa /res sa /re sa /r6 sa /fling sa /r15 sa /warp sa /nv sa /re sa /cmdbar sa" },
-  { name = "عادي", commands = "/logs sa /re sa /nv sa /clogs sa /logs sa /re sa /nv sa /clogs sa" },
-  { name = "قوي", commands = "/logs sa /re sa /logs sa /re sa /logs sa /re sa /logs sa /re sa" },
-  { name = "اهانه", commands = "/char sa miri /dog sa /sit sa /jp sa /tp sa /titlepk sa فحبه" },
-  { name = "حمايه قويه", commands = "/logs sa /re sa /res sa /nv sa /logs sa /re sa /res sa" },
-  { name = "حمايه", commands = "/logs sa /re sa /logs sa /re sa /logs sa /re sa /logs sa /re sa" },
-  { name = "هيد", commands = "/explode sa /re sa /logs sa /explode sa /re sa /logs sa" },
-  { name = "غامض", commands = "/logs sa /nv sa /res sa /clogs sa /loopwarp sa /explode sa" },
-  { name = "هيد قوي", commands = "/explode sa /re sa /res sa /logs sa /nv sa /re sa" },
-  { name = "غامض قوي", commands = "/nv sa /re sa /res sa /blur sa /logs sa /clogs sa" },
+	{ name = "عادي", commands = "/logs sa /re sa /nv sa /clogs sa /logs sa /re sa /nv sa /clogs sa" },
+	{ name = "قوي", commands = "/logs sa /re sa /logs sa /re sa /logs sa /re sa /logs sa /re sa" },
+	{ name = "اهانه", commands = "/char sa miri /dog sa /sit sa /jp sa /tp sa /titlepk sa فحبه" },
+	{ name = "حمايه قويه", commands = "/logs sa /re sa /res sa /nv sa /logs sa /re sa /res sa" },
+	{ name = "حمايه", commands = "/logs sa /re sa /logs sa /re sa /logs sa /re sa /re sa" },
+	{ name = "هيد", commands = "/explode sa /re sa /logs sa /explode sa /re sa /logs sa" },
+	{ name = "غامض", commands = "/logs sa /nv sa /res sa /clogs sa /loopwarp sa /explode sa" },
+	{ name = "هيد قوي", commands = "/explode sa /re sa /res sa /logs sa /nv sa /re sa" },
+	{ name = "غامض قوي", commands = "/nv sa /re sa /res sa /blur sa /logs sa /clogs sa" },
 }
 
--- دمج التبويبات الأساسية مع المحفوظة مسبقاً
 local v8 = {}
-for _, t in ipairs(baseTabs) do table.insert(v8, t) end
-local savedTabs = loadCustomTabs()
-for _, t in ipairs(savedTabs) do table.insert(v8, t) end
+for _, t in ipairs(baseTabs) do
+	table.insert(v8, t)
+end
+for _, t in ipairs(loadCustomTabs()) do
+	if type(t) == "table" and t.name and t.commands then
+		table.insert(v8, t)
+	end
+end
 
 --==================================================
--- SCREEN GUI & INTERFACE
+-- دوال مساعدة للتصميم والألوان
 --==================================================
+
+local function addCorner(inst, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = inst
+	return c
+end
+
+local function addStroke(inst, color, thickness, transparency)
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Thickness = thickness or 1
+	s.Transparency = transparency or 0
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = inst
+	return s
+end
+
+local function addCrimsonGradient(inst, c1, c2, rotation)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, c1),
+		ColorSequenceKeypoint.new(1, c2),
+	})
+	g.Rotation = rotation or 90
+	g.Parent = inst
+	return g
+end
+
+--==================================================
+-- SCREEN GUI & COMPACT INTERFACE
+--==================================================
+
+local existingGui = coreGui:FindFirstChild("NHYQ_COPY_MAP_GUI")
+if existingGui then
+	existingGui:Destroy()
+end
 
 local evilHubCustomGui = Instance.new("ScreenGui")
 evilHubCustomGui.Name = "NHYQ_COPY_MAP_GUI"
 evilHubCustomGui.Parent = coreGui
 evilHubCustomGui.ResetOnSpawn = false
+evilHubCustomGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
+local MAIN_WIDTH = 340
+local MAIN_HEIGHT = 496
+
+-- نافذة السكربت الرئيسية (مصغرة من الأعلى)
 local Main = Instance.new("Frame")
 Main.Name = "Main"
-Main.Size = UDim2.new(0, 340, 0, 560)
-Main.Position = UDim2.new(0.5, -170, 0.5, -280)
-Main.BackgroundColor3 = Color3.fromRGB(8, 8, 8)
+Main.Size = UDim2.new(0, MAIN_WIDTH, 0, MAIN_HEIGHT)
+Main.Position = UDim2.new(0.5, -(MAIN_WIDTH * 0.5), 0.5, -(MAIN_HEIGHT * 0.5))
+Main.BackgroundColor3 = Color3.fromRGB(10, 6, 8)
 Main.BorderSizePixel = 0
 Main.ClipsDescendants = true
 Main.Active = true
 Main.Draggable = true
+Main.Visible = true
 Main.Parent = evilHubCustomGui
 
-local MainCorner = Instance.new("UICorner")
-MainCorner.CornerRadius = UDim.new(0, 10)
-MainCorner.Parent = Main
+addCorner(Main, 13)
+local mainStroke = addStroke(Main, Color3.fromRGB(220, 20, 45), 1.7, 0.1)
+addCrimsonGradient(Main, Color3.fromRGB(18, 7, 10), Color3.fromRGB(7, 7, 9), 135)
 
-local MainStroke = Instance.new("UIStroke")
-MainStroke.Color = Color3.fromRGB(150, 0, 0)
-MainStroke.Thickness = 1.5
-MainStroke.Parent = Main
-
+-- شريط علوي مصغر
 local TopBar = Instance.new("Frame")
 TopBar.Name = "TopBar"
-TopBar.Size = UDim2.new(1, 0, 0, 38)
-TopBar.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+TopBar.Size = UDim2.new(1, -10, 0, 34)
+TopBar.Position = UDim2.new(0, 5, 0, 5)
+TopBar.BackgroundColor3 = Color3.fromRGB(18, 9, 12)
 TopBar.BorderSizePixel = 0
+TopBar.ZIndex = 2
 TopBar.Parent = Main
+addCorner(TopBar, 8)
+addStroke(TopBar, Color3.fromRGB(165, 15, 35), 1, 0.35)
+addCrimsonGradient(TopBar, Color3.fromRGB(32, 10, 15), Color3.fromRGB(15, 9, 12), 0)
 
 local LogoFrame = Instance.new("Frame")
-LogoFrame.Size = UDim2.new(0, 48, 0, 26)
-LogoFrame.Position = UDim2.new(0, 8, 0.5, -13)
-LogoFrame.BackgroundColor3 = Color3.fromRGB(20, 0, 0)
+LogoFrame.Size = UDim2.new(0, 48, 0, 22)
+LogoFrame.Position = UDim2.new(0, 6, 0.5, -11)
+LogoFrame.BackgroundColor3 = Color3.fromRGB(45, 0, 10)
 LogoFrame.BorderSizePixel = 0
+LogoFrame.ZIndex = 3
 LogoFrame.Parent = TopBar
-
-local LogoCorner = Instance.new("UICorner")
-LogoCorner.CornerRadius = UDim.new(0, 4)
-LogoCorner.Parent = LogoFrame
-
-local LogoStroke = Instance.new("UIStroke")
-LogoStroke.Color = Color3.fromRGB(180, 0, 0)
-LogoStroke.Thickness = 1
-LogoStroke.Parent = LogoFrame
+addCorner(LogoFrame, 5)
+addStroke(LogoFrame, Color3.fromRGB(255, 45, 70), 1.1, 0.1)
 
 local LogoText = Instance.new("TextLabel")
 LogoText.Size = UDim2.new(1, 0, 1, 0)
 LogoText.BackgroundTransparency = 1
 LogoText.Text = "NHYQ"
-LogoText.TextColor3 = Color3.fromRGB(255, 50, 50)
-LogoText.TextSize = 11
-LogoText.Font = Enum.Font.GothamBold
+LogoText.TextColor3 = Color3.fromRGB(255, 90, 105)
+LogoText.TextSize = 10.5
+LogoText.Font = Enum.Font.GothamBlack
+LogoText.ZIndex = 4
 LogoText.Parent = LogoFrame
 
 local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(0, 190, 1, 0)
-Title.Position = UDim2.new(0, 62, 0, 0)
+Title.Size = UDim2.new(0, 210, 1, 0)
+Title.Position = UDim2.new(0, 60, 0, 0)
 Title.BackgroundTransparency = 1
 Title.Text = "ماب نسخ-shs09qp23"
-Title.TextColor3 = Color3.fromRGB(240, 240, 240)
-Title.TextSize = 12
+Title.TextColor3 = Color3.fromRGB(255, 245, 245)
+Title.TextSize = 11.5
 Title.Font = Enum.Font.GothamBold
 Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.ZIndex = 4
 Title.Parent = TopBar
 
 local CloseBtn = Instance.new("TextButton")
 CloseBtn.Size = UDim2.new(0, 22, 0, 22)
 CloseBtn.Position = UDim2.new(1, -28, 0.5, -11)
-CloseBtn.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(165, 10, 28)
 CloseBtn.BorderSizePixel = 0
-CloseBtn.Text = "🗙"
+CloseBtn.Text = "✕"
 CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-CloseBtn.TextSize = 10
+CloseBtn.TextSize = 10.5
 CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.ZIndex = 4
 CloseBtn.Parent = TopBar
-
-local CloseCorner = Instance.new("UICorner")
-CloseCorner.CornerRadius = UDim.new(0, 3)
-CloseCorner.Parent = CloseBtn
+addCorner(CloseBtn, 6)
+addStroke(CloseBtn, Color3.fromRGB(255, 90, 110), 1, 0.3)
 
 local scrollingFrame = Instance.new("ScrollingFrame")
-scrollingFrame.Size = UDim2.new(1, -10, 1, -48)
+scrollingFrame.Name = "ScriptScrollList"
+scrollingFrame.Size = UDim2.new(1, -10, 1, -45)
 scrollingFrame.Position = UDim2.new(0, 5, 0, 42)
 scrollingFrame.BackgroundTransparency = 1
 scrollingFrame.BorderSizePixel = 0
-scrollingFrame.ScrollBarThickness = 3
-scrollingFrame.ScrollBarImageColor3 = Color3.fromRGB(200, 0, 0)
-scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 750)
+scrollingFrame.Active = true
+scrollingFrame.ScrollingEnabled = true
+scrollingFrame.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+scrollingFrame.ScrollBarThickness = 4
+scrollingFrame.ScrollBarImageColor3 = Color3.fromRGB(220, 20, 45)
+scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 430)
+scrollingFrame.ZIndex = 2
 scrollingFrame.Parent = Main
+
+-- بطاقة إدخال الأوامر (مصغرة من الأعلى)
+local InputCard = Instance.new("Frame")
+InputCard.Size = UDim2.new(1, -8, 0, 40)
+InputCard.Position = UDim2.new(0, 4, 0, 2)
+InputCard.BackgroundColor3 = Color3.fromRGB(20, 10, 13)
+InputCard.BorderSizePixel = 0
+InputCard.Parent = scrollingFrame
+addCorner(InputCard, 8)
+addStroke(InputCard, Color3.fromRGB(150, 15, 35), 1, 0.35)
 
 local InputBox = Instance.new("TextBox")
 InputBox.Name = "InputBox"
-InputBox.Size = UDim2.new(1, -14, 0, 42)
-InputBox.Position = UDim2.new(0, 7, 0, 5)
-InputBox.BackgroundColor3 = Color3.fromRGB(18, 5, 5)
+InputBox.Size = UDim2.new(1, -12, 1, -6)
+InputBox.Position = UDim2.new(0, 6, 0, 3)
+InputBox.BackgroundTransparency = 1
 InputBox.BorderSizePixel = 0
 InputBox.ClearTextOnFocus = false
 InputBox.PlaceholderText = "...اكتب الأمر هنا"
-InputBox.PlaceholderColor3 = Color3.fromRGB(150, 60, 60)
-InputBox.Text = "/re sa /explode sa /kill sa /damage sa /res sa"
-InputBox.TextColor3 = Color3.fromRGB(255, 255, 255)
-InputBox.TextSize = 11
+InputBox.PlaceholderColor3 = Color3.fromRGB(165, 80, 95)
+InputBox.Text = "/logs sa /re sa /nv sa /clogs sa"
+InputBox.TextColor3 = Color3.fromRGB(255, 240, 242)
+InputBox.TextSize = 10.5
 InputBox.Font = Enum.Font.GothamMedium
 InputBox.TextWrapped = true
-InputBox.Parent = scrollingFrame
+InputBox.Parent = InputCard
 
-local InputCorner = Instance.new("UICorner")
-InputCorner.CornerRadius = UDim.new(0, 6)
-InputCorner.Parent = InputBox
-
--- نظام تكرار الأسطر (أزرار 10، 40، 100 + الإدخال المخصص حتى 150)
+-- بطاقة تكرار الأسطر
 local RepeaterContainer = Instance.new("Frame")
-RepeaterContainer.Size = UDim2.new(1, -14, 0, 68)
-RepeaterContainer.Position = UDim2.new(0, 7, 0, 52)
-RepeaterContainer.BackgroundColor3 = Color3.fromRGB(13, 13, 13)
+RepeaterContainer.Size = UDim2.new(1, -8, 0, 66)
+RepeaterContainer.Position = UDim2.new(0, 4, 0, 46)
+RepeaterContainer.BackgroundColor3 = Color3.fromRGB(16, 10, 13)
 RepeaterContainer.BorderSizePixel = 0
 RepeaterContainer.Parent = scrollingFrame
+addCorner(RepeaterContainer, 8)
+addStroke(RepeaterContainer, Color3.fromRGB(120, 15, 30), 1, 0.45)
 
-local RepContainerCorner = Instance.new("UICorner")
-RepContainerCorner.CornerRadius = UDim.new(0, 6)
-RepContainerCorner.Parent = RepeaterContainer
+local function makeQuickBtn(text, xScale)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0.312, 0, 0, 23)
+	btn.Position = UDim2.new(xScale, 0, 0, 5)
+	btn.BackgroundColor3 = Color3.fromRGB(115, 10, 24)
+	btn.Text = text
+	btn.TextColor3 = Color3.fromRGB(255, 240, 242)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 9
+	btn.Parent = RepeaterContainer
+	addCorner(btn, 6)
+	addStroke(btn, Color3.fromRGB(220, 45, 70), 1, 0.45)
+	return btn
+end
 
-local Btn10 = Instance.new("TextButton")
-Btn10.Size = UDim2.new(0.31, 0, 0, 24)
-Btn10.Position = UDim2.new(0, 5, 0, 6)
-Btn10.BackgroundColor3 = Color3.fromRGB(120, 0, 0)
-Btn10.Text = "10 أسطر"
-Btn10.TextColor3 = Color3.fromRGB(255, 255, 255)
-Btn10.Font = Enum.Font.GothamBold
-Btn10.TextSize = 9.5
-Btn10.Parent = RepeaterContainer
-Instance.new("UICorner", Btn10).CornerRadius = UDim.new(0, 4)
-
-local Btn40 = Instance.new("TextButton")
-Btn40.Size = UDim2.new(0.31, 0, 0, 24)
-Btn40.Position = UDim2.new(0.345, 0, 0, 6)
-Btn40.BackgroundColor3 = Color3.fromRGB(120, 0, 0)
-Btn40.Text = "40 سطر"
-Btn40.TextColor3 = Color3.fromRGB(255, 255, 255)
-Btn40.Font = Enum.Font.GothamBold
-Btn40.TextSize = 9.5
-Btn40.Parent = RepeaterContainer
-Instance.new("UICorner", Btn40).CornerRadius = UDim.new(0, 4)
-
-local Btn100 = Instance.new("TextButton")
-Btn100.Size = UDim2.new(0.31, 0, 0, 24)
-Btn100.Position = UDim2.new(0.69, 0, 0, 6)
-Btn100.BackgroundColor3 = Color3.fromRGB(120, 0, 0)
-Btn100.Text = "100 سطر"
-Btn100.TextColor3 = Color3.fromRGB(255, 255, 255)
-Btn100.Font = Enum.Font.GothamBold
-Btn100.TextSize = 9.5
-Btn100.Parent = RepeaterContainer
-Instance.new("UICorner", Btn100).CornerRadius = UDim.new(0, 4)
+local Btn10 = makeQuickBtn("10 أسطر", 0.015)
+local Btn40 = makeQuickBtn("40 سطر", 0.344)
+local Btn100 = makeQuickBtn("100 سطر", 0.673)
 
 local LineCountBox = Instance.new("TextBox")
-LineCountBox.Size = UDim2.new(0.55, 0, 0, 28)
-LineCountBox.Position = UDim2.new(0, 5, 0, 34)
-LineCountBox.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+LineCountBox.Size = UDim2.new(0.55, 0, 0, 26)
+LineCountBox.Position = UDim2.new(0.015, 0, 0, 33)
+LineCountBox.BackgroundColor3 = Color3.fromRGB(25, 15, 19)
 LineCountBox.BorderSizePixel = 0
 LineCountBox.PlaceholderText = "اكتب عدد الاسطر (اقصى حد 150)"
+LineCountBox.PlaceholderColor3 = Color3.fromRGB(150, 95, 105)
 LineCountBox.Text = "10"
 LineCountBox.TextColor3 = Color3.fromRGB(255, 255, 255)
 LineCountBox.Font = Enum.Font.GothamMedium
-LineCountBox.TextSize = 9.5
+LineCountBox.TextSize = 9
 LineCountBox.Parent = RepeaterContainer
-Instance.new("UICorner", LineCountBox).CornerRadius = UDim.new(0, 4)
+addCorner(LineCountBox, 6)
+addStroke(LineCountBox, Color3.fromRGB(95, 20, 35), 1, 0.4)
 
 local ExecuteLinesBtn = Instance.new("TextButton")
-ExecuteLinesBtn.Size = UDim2.new(0.41, 0, 0, 28)
-ExecuteLinesBtn.Position = UDim2.new(0.575, 0, 0, 34)
-ExecuteLinesBtn.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
+ExecuteLinesBtn.Size = UDim2.new(0.405, 0, 0, 26)
+ExecuteLinesBtn.Position = UDim2.new(0.58, 0, 0, 33)
+ExecuteLinesBtn.BackgroundColor3 = Color3.fromRGB(185, 15, 35)
 ExecuteLinesBtn.Text = "تنفيذ عدد الاسطر"
 ExecuteLinesBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 ExecuteLinesBtn.Font = Enum.Font.GothamBold
-ExecuteLinesBtn.TextSize = 9.5
+ExecuteLinesBtn.TextSize = 9
 ExecuteLinesBtn.Parent = RepeaterContainer
-Instance.new("UICorner", ExecuteLinesBtn).CornerRadius = UDim.new(0, 4)
+addCorner(ExecuteLinesBtn, 6)
+addStroke(ExecuteLinesBtn, Color3.fromRGB(255, 95, 115), 1, 0.35)
 
 local function applyLineMultiplication(targetCount)
-  local currentText = InputBox.Text
-  if currentText == "" then return end
-  
-  local lines = {}
-  for line in currentText:gmatch("[^\r\n]+") do
-    table.insert(lines, line)
-  end
-  
-  if #lines == 0 then return end
-  local baseCommand = lines[1]
-  
-  local repeatedLines = {}
-  for i = 1, targetCount do
-    table.insert(repeatedLines, baseCommand)
-  end
-  
-  InputBox.Text = table.concat(repeatedLines, "\n")
+	local currentText = InputBox.Text
+	if currentText == "" then return end
+
+	local firstLine = currentText:match("[^\r\n]+")
+	if not firstLine then return end
+
+	local repeatedLines = table.create(targetCount, firstLine)
+	InputBox.Text = table.concat(repeatedLines, "\n")
 end
 
 Btn10.MouseButton1Click:Connect(function()
-  LineCountBox.Text = "10"
-  applyLineMultiplication(10)
+	playClick()
+	LineCountBox.Text = "10"
+	applyLineMultiplication(10)
 end)
 
 Btn40.MouseButton1Click:Connect(function()
-  LineCountBox.Text = "40"
-  applyLineMultiplication(40)
+	playClick()
+	LineCountBox.Text = "40"
+	applyLineMultiplication(40)
 end)
 
 Btn100.MouseButton1Click:Connect(function()
-  LineCountBox.Text = "100"
-  applyLineMultiplication(100)
+	playClick()
+	LineCountBox.Text = "100"
+	applyLineMultiplication(100)
 end)
 
 ExecuteLinesBtn.MouseButton1Click:Connect(function()
-  local num = tonumber(LineCountBox.Text)
-  if not num or num < 1 then
-    num = 1
-  elseif num > 150 then
-    num = 150
-  end
-  LineCountBox.Text = tostring(num)
-  applyLineMultiplication(num)
+	playClick()
+	local num = tonumber(LineCountBox.Text) or 1
+	num = math.clamp(math.floor(num), 1, 150)
+	LineCountBox.Text = tostring(num)
+	applyLineMultiplication(num)
 end)
 
+-- خيارات السرعة (Max Speed | 0.25 | 0.50 | 1)
 local SpeedContainer = Instance.new("Frame")
-SpeedContainer.Size = UDim2.new(1, -14, 0, 32)
-SpeedContainer.Position = UDim2.new(0, 7, 0, 124)
-SpeedContainer.BackgroundTransparency = 1
+SpeedContainer.Size = UDim2.new(1, -8, 0, 30)
+SpeedContainer.Position = UDim2.new(0, 4, 0, 116)
+SpeedContainer.BackgroundColor3 = Color3.fromRGB(15, 10, 12)
+SpeedContainer.BorderSizePixel = 0
 SpeedContainer.Parent = scrollingFrame
+addCorner(SpeedContainer, 8)
+addStroke(SpeedContainer, Color3.fromRGB(110, 15, 28), 1, 0.5)
 
 local UIListLayout = Instance.new("UIListLayout")
 UIListLayout.FillDirection = Enum.FillDirection.Horizontal
 UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 UIListLayout.Padding = UDim.new(0, 5)
 UIListLayout.Parent = SpeedContainer
 
 local speedOptions = {
-  ["Max Speed"] = 0,
-  ["0.0001"] = 0.0001,
-  ["0.001"] = 0.001,
-  ["0.01"] = 0.01
+	["Max Speed"] = 0,
+	["0.25"] = 0.25,
+	["0.50"] = 0.50,
+	["1"] = 1,
 }
+local speedBtnList = { "Max Speed", "0.25", "0.50", "1" }
 
-local speedBtnList = {"Max Speed", "0.0001", "0.001", "0.01"}
+for _, valText in ipairs(speedBtnList) do
+	local isDefault = (valText == "Max Speed")
+	local Btn = Instance.new("TextButton")
+	Btn.Size = UDim2.new(0.23, 0, 0, 21)
+	Btn.BackgroundColor3 = isDefault and Color3.fromRGB(205, 18, 40) or Color3.fromRGB(28, 14, 18)
+	Btn.BorderSizePixel = 0
+	Btn.Text = valText
+	Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	Btn.TextSize = 8.5
+	Btn.Font = Enum.Font.GothamBold
+	Btn.Parent = SpeedContainer
+	addCorner(Btn, 6)
+	local btnStroke = addStroke(Btn, isDefault and Color3.fromRGB(255, 110, 130) or Color3.fromRGB(120, 20, 35), 1, 0.35)
 
-for idx, valText in ipairs(speedBtnList) do
-  local Btn = Instance.new("TextButton")
-  Btn.Size = UDim2.new(0.23, 0, 1, 0)
-  Btn.BackgroundColor3 = (valText == "Max Speed") and Color3.fromRGB(200, 0, 0) or Color3.fromRGB(120, 0, 0)
-  Btn.BorderSizePixel = 0
-  Btn.Text = valText
-  Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-  Btn.TextSize = 8.5
-  Btn.Font = Enum.Font.GothamBold
-  Btn.Parent = SpeedContainer
-
-  local BtnCorner = Instance.new("UICorner")
-  BtnCorner.CornerRadius = UDim.new(0, 5)
-  BtnCorner.Parent = Btn
-
-  Btn.MouseButton1Click:Connect(function()
-    selectedDelay = speedOptions[valText]
-    for _, child in ipairs(SpeedContainer:GetChildren()) do
-      if child:IsA("TextButton") then
-        child.BackgroundColor3 = Color3.fromRGB(120, 0, 0)
-      end
-    end
-    Btn.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
-  end)
+	Btn.MouseButton1Click:Connect(function()
+		playClick()
+		selectedDelay = speedOptions[valText]
+		for _, child in ipairs(SpeedContainer:GetChildren()) do
+			if child:IsA("TextButton") then
+				child.BackgroundColor3 = Color3.fromRGB(28, 14, 18)
+				local s = child:FindFirstChildOfClass("UIStroke")
+				if s then
+					s.Color = Color3.fromRGB(120, 20, 35)
+				end
+			end
+		end
+		Btn.BackgroundColor3 = Color3.fromRGB(205, 18, 40)
+		btnStroke.Color = Color3.fromRGB(255, 110, 130)
+	end)
 end
 
+-- أزرار الحفظ والتشغيل
 local StartBtn = Instance.new("TextButton")
 StartBtn.Name = "StartBtn"
-StartBtn.Size = UDim2.new(0.6, -4, 0, 38)
-StartBtn.Position = UDim2.new(0.4, 0, 0, 163)
-StartBtn.BackgroundColor3 = Color3.fromRGB(130, 0, 0)
+StartBtn.Size = UDim2.new(0.61, -4, 0, 35)
+StartBtn.Position = UDim2.new(0.39, 0, 0, 150)
+StartBtn.BackgroundColor3 = Color3.fromRGB(185, 12, 32)
 StartBtn.BorderSizePixel = 0
 StartBtn.Text = "بدأ تفعيل"
 StartBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-StartBtn.TextSize = 12
-StartBtn.Font = Enum.Font.GothamBold
+StartBtn.TextSize = 11.5
+StartBtn.Font = Enum.Font.GothamBlack
 StartBtn.Parent = scrollingFrame
-
-local StartCorner = Instance.new("UICorner")
-StartCorner.CornerRadius = UDim.new(0, 6)
-StartCorner.Parent = StartBtn
+addCorner(StartBtn, 8)
+addStroke(StartBtn, Color3.fromRGB(255, 105, 125), 1.2, 0.25)
 
 local SaveBtn = Instance.new("TextButton")
 SaveBtn.Name = "SaveBtn"
-SaveBtn.Size = UDim2.new(0.38, -4, 0, 38)
-SaveBtn.Position = UDim2.new(0, 7, 0, 163)
-SaveBtn.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+SaveBtn.Size = UDim2.new(0.375, -4, 0, 35)
+SaveBtn.Position = UDim2.new(0, 4, 0, 150)
+SaveBtn.BackgroundColor3 = Color3.fromRGB(36, 12, 18)
 SaveBtn.BorderSizePixel = 0
-SaveBtn.Text = "حفظ ⚙️"
-SaveBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-SaveBtn.TextSize = 11
+SaveBtn.Text = "حفظ"
+SaveBtn.TextColor3 = Color3.fromRGB(255, 210, 215)
+SaveBtn.TextSize = 10.5
 SaveBtn.Font = Enum.Font.GothamBold
 SaveBtn.Parent = scrollingFrame
+addCorner(SaveBtn, 8)
+addStroke(SaveBtn, Color3.fromRGB(185, 25, 45), 1.1, 0.35)
 
-local SaveCorner = Instance.new("UICorner")
-SaveCorner.CornerRadius = UDim.new(0, 6)
-SaveCorner.Parent = SaveBtn
-
--- Matrix Grid / Tabs Container
+-- شبكة التبويبات
 local MatrixGrid = Instance.new("Frame")
-MatrixGrid.Size = UDim2.new(1, -14, 0, 95)
-MatrixGrid.Position = UDim2.new(0, 7, 0, 207)
-MatrixGrid.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MatrixGrid.Size = UDim2.new(1, -8, 0, 90)
+MatrixGrid.Position = UDim2.new(0, 4, 0, 189)
+MatrixGrid.BackgroundColor3 = Color3.fromRGB(16, 10, 13)
+MatrixGrid.BorderSizePixel = 0
 MatrixGrid.Parent = scrollingFrame
-
-local MatrixGridCorner = Instance.new("UICorner")
-MatrixGridCorner.CornerRadius = UDim.new(0, 6)
-MatrixGridCorner.Parent = MatrixGrid
+addCorner(MatrixGrid, 8)
+addStroke(MatrixGrid, Color3.fromRGB(120, 15, 30), 1, 0.45)
 
 local uiGridLayout = Instance.new("UIGridLayout")
 uiGridLayout.Parent = MatrixGrid
-uiGridLayout.CellSize = UDim2.new(0, 50, 0, 24)
-uiGridLayout.CellPadding = UDim2.new(0, 4, 0, 4)
+uiGridLayout.CellSize = UDim2.new(0, 51, 0, 23)
+uiGridLayout.CellPadding = UDim2.new(0, 4, 0, 3)
 uiGridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 
--- نافذة منبثقة لإضافة تبويب جديد
+local gridPadding = Instance.new("UIPadding")
+gridPadding.PaddingTop = UDim.new(0, 5)
+gridPadding.PaddingLeft = UDim.new(0, 6)
+gridPadding.PaddingRight = UDim.new(0, 6)
+gridPadding.Parent = MatrixGrid
+
+local rebuildTabs
+
 local function showAddTabPrompt()
-  local promptGui = Instance.new("ScreenGui")
-  promptGui.Name = "NHYQ_Prompt"
-  promptGui.Parent = coreGui
+	local oldPrompt = coreGui:FindFirstChild("NHYQ_Prompt")
+	if oldPrompt then oldPrompt:Destroy() end
 
-  local pFrame = Instance.new("Frame")
-  pFrame.Size = UDim2.new(0, 280, 0, 185)
-  pFrame.Position = UDim2.new(0.5, -140, 0.5, -92)
-  pFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
-  pFrame.BorderSizePixel = 0
-  pFrame.Parent = promptGui
+	local promptGui = Instance.new("ScreenGui")
+	promptGui.Name = "NHYQ_Prompt"
+	promptGui.Parent = coreGui
 
-  local pCorner = Instance.new("UICorner")
-  pCorner.CornerRadius = UDim.new(0, 8)
-  pCorner.Parent = pFrame
+	local pFrame = Instance.new("Frame")
+	pFrame.Size = UDim2.new(0, 286, 0, 192)
+	pFrame.Position = UDim2.new(0.5, -143, 0.5, -96)
+	pFrame.BackgroundColor3 = Color3.fromRGB(14, 8, 11)
+	pFrame.BorderSizePixel = 0
+	pFrame.Parent = promptGui
+	addCorner(pFrame, 11)
+	addStroke(pFrame, Color3.fromRGB(220, 25, 48), 1.6, 0.15)
+	addCrimsonGradient(pFrame, Color3.fromRGB(28, 10, 15), Color3.fromRGB(11, 8, 10), 135)
 
-  local pStroke = Instance.new("UIStroke")
-  pStroke.Color = Color3.fromRGB(200, 0, 0)
-  pStroke.Thickness = 1.5
-  pStroke.Parent = pFrame
+	local pLabel1 = Instance.new("TextLabel")
+	pLabel1.Size = UDim2.new(1, -20, 0, 20)
+	pLabel1.Position = UDim2.new(0, 10, 0, 10)
+	pLabel1.BackgroundTransparency = 1
+	pLabel1.Text = "اسم التبويب:"
+	pLabel1.TextColor3 = Color3.fromRGB(255, 235, 238)
+	pLabel1.Font = Enum.Font.GothamBold
+	pLabel1.TextSize = 10
+	pLabel1.TextXAlignment = Enum.TextXAlignment.Left
+	pLabel1.Parent = pFrame
 
-  local pLabel1 = Instance.new("TextLabel")
-  pLabel1.Size = UDim2.new(1, -20, 0, 20)
-  pLabel1.Position = UDim2.new(0, 10, 0, 10)
-  pLabel1.BackgroundTransparency = 1
-  pLabel1.Text = "اسم التبويب:"
-  pLabel1.TextColor3 = Color3.fromRGB(255, 255, 255)
-  pLabel1.Font = Enum.Font.GothamBold
-  pLabel1.TextSize = 10
-  pLabel1.TextXAlignment = Enum.TextXAlignment.Left
-  pLabel1.Parent = pFrame
+	local pBoxName = Instance.new("TextBox")
+	pBoxName.Size = UDim2.new(1, -20, 0, 29)
+	pBoxName.Position = UDim2.new(0, 10, 0, 31)
+	pBoxName.BackgroundColor3 = Color3.fromRGB(26, 15, 19)
+	pBoxName.BorderSizePixel = 0
+	pBoxName.PlaceholderText = "مثال: هجوم سريع"
+	pBoxName.PlaceholderColor3 = Color3.fromRGB(150, 95, 105)
+	pBoxName.Text = ""
+	pBoxName.TextColor3 = Color3.fromRGB(255, 255, 255)
+	pBoxName.Font = Enum.Font.Gotham
+	pBoxName.TextSize = 10
+	pBoxName.Parent = pFrame
+	addCorner(pBoxName, 6)
+	addStroke(pBoxName, Color3.fromRGB(130, 20, 35), 1, 0.4)
 
-  local pBoxName = Instance.new("TextBox")
-  pBoxName.Size = UDim2.new(1, -20, 0, 28)
-  pBoxName.Position = UDim2.new(0, 10, 0, 30)
-  pBoxName.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-  pBoxName.BorderSizePixel = 0
-  pBoxName.PlaceholderText = "مثال: هجوم سريع"
-  pBoxName.Text = ""
-  pBoxName.TextColor3 = Color3.fromRGB(255, 255, 255)
-  pBoxName.Font = Enum.Font.Gotham
-  pBoxName.TextSize = 10
-  pBoxName.Parent = pFrame
+	local pLabel2 = Instance.new("TextLabel")
+	pLabel2.Size = UDim2.new(1, -20, 0, 20)
+	pLabel2.Position = UDim2.new(0, 10, 0, 65)
+	pLabel2.BackgroundTransparency = 1
+	pLabel2.Text = "إضافة الأوامر:"
+	pLabel2.TextColor3 = Color3.fromRGB(255, 235, 238)
+	pLabel2.Font = Enum.Font.GothamBold
+	pLabel2.TextSize = 10
+	pLabel2.TextXAlignment = Enum.TextXAlignment.Left
+	pLabel2.Parent = pFrame
 
-  local bCorner1 = Instance.new("UICorner")
-  bCorner1.CornerRadius = UDim.new(0, 5)
-  bCorner1.Parent = pBoxName
+	local pBoxCmds = Instance.new("TextBox")
+	pBoxCmds.Size = UDim2.new(1, -20, 0, 36)
+	pBoxCmds.Position = UDim2.new(0, 10, 0, 85)
+	pBoxCmds.BackgroundColor3 = Color3.fromRGB(26, 15, 19)
+	pBoxCmds.BorderSizePixel = 0
+	pBoxCmds.PlaceholderText = "/re sa /nv sa"
+	pBoxCmds.PlaceholderColor3 = Color3.fromRGB(150, 95, 105)
+	pBoxCmds.Text = ""
+	pBoxCmds.TextColor3 = Color3.fromRGB(255, 255, 255)
+	pBoxCmds.Font = Enum.Font.Gotham
+	pBoxCmds.TextSize = 10
+	pBoxCmds.TextWrapped = true
+	pBoxCmds.Parent = pFrame
+	addCorner(pBoxCmds, 6)
+	addStroke(pBoxCmds, Color3.fromRGB(130, 20, 35), 1, 0.4)
 
-  local pLabel2 = Instance.new("TextLabel")
-  pLabel2.Size = UDim2.new(1, -20, 0, 20)
-  pLabel2.Position = UDim2.new(0, 10, 0, 62)
-  pLabel2.BackgroundTransparency = 1
-  pLabel2.Text = "اظافة الاوامر:"
-  pLabel2.TextColor3 = Color3.fromRGB(255, 255, 255)
-  pLabel2.Font = Enum.Font.GothamBold
-  pLabel2.TextSize = 10
-  pLabel2.TextXAlignment = Enum.TextXAlignment.Left
-  pLabel2.Parent = pFrame
+	local confirmBtn = Instance.new("TextButton")
+	confirmBtn.Size = UDim2.new(0.45, 0, 0, 30)
+	confirmBtn.Position = UDim2.new(0.04, 0, 0, 144)
+	confirmBtn.BackgroundColor3 = Color3.fromRGB(190, 15, 35)
+	confirmBtn.Text = "إضافة"
+	confirmBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	confirmBtn.Font = Enum.Font.GothamBold
+	confirmBtn.TextSize = 10
+	confirmBtn.Parent = pFrame
+	addCorner(confirmBtn, 7)
 
-  local pBoxCmds = Instance.new("TextBox")
-  pBoxCmds.Size = UDim2.new(1, -20, 0, 35)
-  pBoxCmds.Position = UDim2.new(0, 10, 0, 82)
-  pBoxCmds.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-  pBoxCmds.BorderSizePixel = 0
-  pBoxCmds.PlaceholderText = "/re sa /nv sa"
-  pBoxCmds.Text = ""
-  pBoxCmds.TextColor3 = Color3.fromRGB(255, 255, 255)
-  pBoxCmds.Font = Enum.Font.Gotham
-  pBoxCmds.TextSize = 10
-  pBoxCmds.TextWrapped = true
-  pBoxCmds.Parent = pFrame
+	local cancelBtn = Instance.new("TextButton")
+	cancelBtn.Size = UDim2.new(0.45, 0, 0, 30)
+	cancelBtn.Position = UDim2.new(0.51, 0, 0, 144)
+	cancelBtn.BackgroundColor3 = Color3.fromRGB(35, 24, 28)
+	cancelBtn.Text = "إلغاء"
+	cancelBtn.TextColor3 = Color3.fromRGB(230, 220, 222)
+	cancelBtn.Font = Enum.Font.GothamBold
+	cancelBtn.TextSize = 10
+	cancelBtn.Parent = pFrame
+	addCorner(cancelBtn, 7)
 
-  local bCorner2 = Instance.new("UICorner")
-  bCorner2.CornerRadius = UDim.new(0, 5)
-  bCorner2.Parent = pBoxCmds
+	confirmBtn.MouseButton1Click:Connect(function()
+		playClick()
+		local nameVal = pBoxName.Text:match("^%s*(.-)%s*$")
+		local cmdsVal = pBoxCmds.Text:match("^%s*(.-)%s*$")
+		if nameVal ~= "" and cmdsVal ~= "" then
+			table.insert(v8, { name = nameVal, commands = cmdsVal })
 
-  local confirmBtn = Instance.new("TextButton")
-  confirmBtn.Size = UDim2.new(0.45, 0, 0, 28)
-  confirmBtn.Position = UDim2.new(0.05, 0, 0, 138)
-  confirmBtn.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
-  confirmBtn.Text = "إضافة"
-  confirmBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-  confirmBtn.Font = Enum.Font.GothamBold
-  confirmBtn.TextSize = 10
-  confirmBtn.Parent = pFrame
+			local toSave = {}
+			for i = #baseTabs + 1, #v8 do
+				table.insert(toSave, v8[i])
+			end
+			saveCustomTabs(toSave)
+			rebuildTabs()
+		end
+		promptGui:Destroy()
+	end)
 
-  local cCorner = Instance.new("UICorner")
-  cCorner.CornerRadius = UDim.new(0, 5)
-  cCorner.Parent = confirmBtn
-
-  local cancelBtn = Instance.new("TextButton")
-  cancelBtn.Size = UDim2.new(0.45, 0, 0, 28)
-  cancelBtn.Position = UDim2.new(0.52, 0, 0, 138)
-  cancelBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-  cancelBtn.Text = "إلغاء"
-  cancelBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-  cancelBtn.Font = Enum.Font.GothamBold
-  cancelBtn.TextSize = 10
-  cancelBtn.Parent = pFrame
-
-  local cnCorner = Instance.new("UICorner")
-  cnCorner.CornerRadius = UDim.new(0, 5)
-  cnCorner.Parent = cancelBtn
-
-  confirmBtn.MouseButton1Click:Connect(function()
-    local nameVal = pBoxName.Text
-    local cmdsVal = pBoxCmds.Text
-    if nameVal ~= "" and cmdsVal ~= "" then
-      local newTab = { name = nameVal, commands = cmdsVal }
-      table.insert(v8, newTab)
-      
-      local toSave = {}
-      for i = #baseTabs + 1, #v8 do
-        table.insert(toSave, v8[i])
-      end
-      saveCustomTabs(toSave)
-
-      rebuildTabs()
-    end
-    promptGui:Destroy()
-  end)
-
-  cancelBtn.MouseButton1Click:Connect(function()
-    promptGui:Destroy()
-  end)
+	cancelBtn.MouseButton1Click:Connect(function()
+		playClick()
+		promptGui:Destroy()
+	end)
 end
 
-function rebuildTabs()
-  for _, child in ipairs(MatrixGrid:GetChildren()) do
-    if child:IsA("TextButton") then
-      child:Destroy()
-    end
-  end
+rebuildTabs = function()
+	for _, child in ipairs(MatrixGrid:GetChildren()) do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
 
-  for i = 1, #v8 do
-    local v12 = i
-    local textButton9 = Instance.new("TextButton")
-    textButton9.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
-    textButton9.Text = v8[v12].name
-    textButton9.TextColor3 = Color3.fromRGB(220, 220, 220)
-    textButton9.Font = Enum.Font.GothamBold
-    textButton9.TextSize = 9
-    textButton9.LayoutOrder = v12
-    textButton9.Parent = MatrixGrid
+	for i, tabData in ipairs(v8) do
+		local btn = Instance.new("TextButton")
+		btn.BackgroundColor3 = Color3.fromRGB(28, 15, 19)
+		btn.Text = tabData.name
+		btn.TextColor3 = Color3.fromRGB(245, 225, 228)
+		btn.Font = Enum.Font.GothamBold
+		btn.TextSize = 8.5
+		btn.LayoutOrder = i
+		btn.Parent = MatrixGrid
+		addCorner(btn, 5)
+		addStroke(btn, Color3.fromRGB(145, 20, 38), 1, 0.45)
 
-    local uiCorner23 = Instance.new("UICorner")
-    uiCorner23.CornerRadius = UDim.new(0, 4)
-    uiCorner23.Parent = textButton9
+		btn.MouseButton1Click:Connect(function()
+			playClick()
+			InputBox.Text = tabData.commands
+		end)
+	end
 
-    textButton9.MouseButton1Click:Connect(function()
-      InputBox.Text = v8[v12].commands
-    end)
-  end
+	local addTabBtn = Instance.new("TextButton")
+	addTabBtn.BackgroundColor3 = Color3.fromRGB(185, 15, 35)
+	addTabBtn.Text = "+ إضافة"
+	addTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	addTabBtn.Font = Enum.Font.GothamBold
+	addTabBtn.TextSize = 8.5
+	addTabBtn.LayoutOrder = 999
+	addTabBtn.Parent = MatrixGrid
+	addCorner(addTabBtn, 5)
+	addStroke(addTabBtn, Color3.fromRGB(255, 105, 125), 1, 0.3)
 
-  local addTabBtn = Instance.new("TextButton")
-  addTabBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
-  addTabBtn.Text = "+ إضافة"
-  addTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-  addTabBtn.Font = Enum.Font.GothamBold
-  addTabBtn.TextSize = 9
-  addTabBtn.LayoutOrder = 999
-  addTabBtn.Parent = MatrixGrid
-
-  local addCorner = Instance.new("UICorner")
-  addCorner.CornerRadius = UDim.new(0, 4)
-  addCorner.Parent = addTabBtn
-
-  addTabBtn.MouseButton1Click:Connect(function()
-    showAddTabPrompt()
-  end)
+	addTabBtn.MouseButton1Click:Connect(function()
+		playClick()
+		showAddTabPrompt()
+	end)
 end
 
 rebuildTabs()
 
--- Copy Mode Buttons
+-- أزرار الأنماط
 local ModeFrame = Instance.new("Frame")
-ModeFrame.Size = UDim2.new(1, -14, 0, 32)
-ModeFrame.Position = UDim2.new(0, 7, 0, 311)
+ModeFrame.Size = UDim2.new(1, -8, 0, 29)
+ModeFrame.Position = UDim2.new(0, 4, 0, 283)
 ModeFrame.BackgroundTransparency = 1
 ModeFrame.Parent = scrollingFrame
 
-local textButton4 = Instance.new("TextButton")
-textButton4.Size = UDim2.new(0.31, 0, 1, 0)
-textButton4.Position = UDim2.new(0, 0, 0, 0)
-textButton4.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-textButton4.Text = "وهمي"
-textButton4.TextColor3 = Color3.fromRGB(200, 200, 200)
-textButton4.Font = Enum.Font.GothamBold
-textButton4.TextSize = 10
-textButton4.Parent = ModeFrame
-
-local uiCorner10 = Instance.new("UICorner")
-uiCorner10.CornerRadius = UDim.new(0, 6)
-uiCorner10.Parent = textButton4
-
-local textButton5 = Instance.new("TextButton")
-textButton5.Size = UDim2.new(0.34, 0, 1, 0)
-textButton5.Position = UDim2.new(0.33, 0, 0, 0)
-textButton5.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-textButton5.Text = "غامض"
-textButton5.TextColor3 = Color3.fromRGB(200, 200, 200)
-textButton5.Font = Enum.Font.GothamBold
-textButton5.TextSize = 10
-textButton5.Parent = ModeFrame
-
-local uiCorner11 = Instance.new("UICorner")
-uiCorner11.CornerRadius = UDim.new(0, 6)
-uiCorner11.Parent = textButton5
-
-local textButton6 = Instance.new("TextButton")
-textButton6.Size = UDim2.new(0.31, 0, 1, 0)
-textButton6.Position = UDim2.new(0.69, 0, 0, 0)
-textButton6.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
-textButton6.Text = "عادي"
-textButton6.TextColor3 = Color3.fromRGB(255, 255, 255)
-textButton6.Font = Enum.Font.GothamBold
-textButton6.TextSize = 10
-textButton6.Parent = ModeFrame
-
-local uiCorner12 = Instance.new("UICorner")
-uiCorner12.CornerRadius = UDim.new(0, 6)
-uiCorner12.Parent = textButton6
-
-local function f4()
-  textButton4.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-  textButton4.TextColor3 = Color3.fromRGB(200, 200, 200)
-
-  textButton5.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-  textButton5.TextColor3 = Color3.fromRGB(200, 200, 200)
-
-  textButton6.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-  textButton6.TextColor3 = Color3.fromRGB(200, 200, 200)
-
-  if v5 == "virtual" then
-    textButton4.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
-    textButton4.TextColor3 = Color3.fromRGB(255, 255, 255)
-  elseif v5 == "mystic" then
-    textButton5.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
-    textButton5.TextColor3 = Color3.fromRGB(255, 255, 255)
-  else
-    textButton6.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
-    textButton6.TextColor3 = Color3.fromRGB(255, 255, 255)
-  end
+local function makeModeBtn(text, xScale, widthScale)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(widthScale, 0, 1, 0)
+	btn.Position = UDim2.new(xScale, 0, 0, 0)
+	btn.BackgroundColor3 = Color3.fromRGB(24, 14, 18)
+	btn.Text = text
+	btn.TextColor3 = Color3.fromRGB(225, 210, 214)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 9.5
+	btn.Parent = ModeFrame
+	addCorner(btn, 6)
+	addStroke(btn, Color3.fromRGB(130, 20, 35), 1, 0.4)
+	return btn
 end
 
-textButton4.MouseButton1Click:Connect(function() v5 = "virtual" f4() end)
-textButton5.MouseButton1Click:Connect(function() v5 = "mystic" f4() end)
-textButton6.MouseButton1Click:Connect(function() v5 = "normal" f4() end)
+local textButton4 = makeModeBtn("وهمي", 0, 0.315)
+local textButton5 = makeModeBtn("غامض", 0.335, 0.33)
+local textButton6 = makeModeBtn("عادي", 0.685, 0.315)
 
--- Victim Selector Container
+local function refreshModeButtons()
+	for _, b in ipairs({ textButton4, textButton5, textButton6 }) do
+		b.BackgroundColor3 = Color3.fromRGB(24, 14, 18)
+		b.TextColor3 = Color3.fromRGB(225, 210, 214)
+	end
+
+	local activeBtn = (v5 == "virtual" and textButton4)
+		or (v5 == "mystic" and textButton5)
+		or textButton6
+
+	activeBtn.BackgroundColor3 = Color3.fromRGB(205, 18, 40)
+	activeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+end
+
+textButton4.MouseButton1Click:Connect(function() playClick(); v5 = "virtual"; refreshModeButtons() end)
+textButton5.MouseButton1Click:Connect(function() playClick(); v5 = "mystic"; refreshModeButtons() end)
+textButton6.MouseButton1Click:Connect(function() playClick(); v5 = "normal"; refreshModeButtons() end)
+
+-- قائمة الضحايا المصغرة (وتشمل يوزر اللاعب الحالي)
 local TargetContainer = Instance.new("Frame")
-TargetContainer.Size = UDim2.new(1, -14, 0, 110)
-TargetContainer.Position = UDim2.new(0, 7, 0, 349)
-TargetContainer.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+TargetContainer.Size = UDim2.new(1, -8, 0, 72)
+TargetContainer.Position = UDim2.new(0, 4, 0, 316)
+TargetContainer.BackgroundColor3 = Color3.fromRGB(16, 10, 13)
+TargetContainer.BorderSizePixel = 0
 TargetContainer.Parent = scrollingFrame
-
-local TargetCorner = Instance.new("UICorner")
-TargetCorner.CornerRadius = UDim.new(0, 6)
-TargetCorner.Parent = TargetContainer
+addCorner(TargetContainer, 8)
+addStroke(TargetContainer, Color3.fromRGB(125, 18, 34), 1, 0.4)
 
 local TargetTitle = Instance.new("TextLabel")
-TargetTitle.Size = UDim2.new(1, -10, 0, 20)
-TargetTitle.Position = UDim2.new(0, 5, 0, 2)
+TargetTitle.Size = UDim2.new(1, -12, 0, 18)
+TargetTitle.Position = UDim2.new(0, 6, 0, 2)
 TargetTitle.BackgroundTransparency = 1
-TargetTitle.Text = "👥 اختيار الضحية:"
-TargetTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+TargetTitle.Text = "اختيار الضحية: (لا يوجد)"
+TargetTitle.TextColor3 = Color3.fromRGB(255, 225, 230)
 TargetTitle.Font = Enum.Font.GothamBold
-TargetTitle.TextSize = 11
+TargetTitle.TextSize = 10
 TargetTitle.TextXAlignment = Enum.TextXAlignment.Left
 TargetTitle.Parent = TargetContainer
 
 local scrollingFrame2 = Instance.new("ScrollingFrame")
-scrollingFrame2.Size = UDim2.new(1, -10, 0, 80)
-scrollingFrame2.Position = UDim2.new(0, 5, 0, 24)
+scrollingFrame2.Size = UDim2.new(1, -10, 0, 46)
+scrollingFrame2.Position = UDim2.new(0, 5, 0, 22)
 scrollingFrame2.BackgroundTransparency = 1
 scrollingFrame2.BorderSizePixel = 0
-scrollingFrame2.ScrollBarThickness = 2
-scrollingFrame2.ScrollBarImageColor3 = Color3.fromRGB(200, 0, 0)
+scrollingFrame2.Active = true
+scrollingFrame2.ScrollingEnabled = true
+scrollingFrame2.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+scrollingFrame2.ScrollBarThickness = 3
+scrollingFrame2.ScrollBarImageColor3 = Color3.fromRGB(220, 20, 45)
 scrollingFrame2.CanvasSize = UDim2.new(0, 0, 0, 0)
 scrollingFrame2.Parent = TargetContainer
 
 local TargetStatus = Instance.new("TextLabel")
-TargetStatus.Size = UDim2.new(1, -14, 0, 24)
-TargetStatus.Position = UDim2.new(0, 7, 0, 465)
-TargetStatus.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+TargetStatus.Size = UDim2.new(1, -8, 0, 22)
+TargetStatus.Position = UDim2.new(0, 4, 0, 392)
+TargetStatus.BackgroundColor3 = Color3.fromRGB(22, 11, 15)
 TargetStatus.Text = "الهدف النشط: خامل"
-TargetStatus.TextColor3 = Color3.fromRGB(200, 200, 200)
+TargetStatus.TextColor3 = Color3.fromRGB(245, 195, 205)
 TargetStatus.Font = Enum.Font.GothamBold
-TargetStatus.TextSize = 10
+TargetStatus.TextSize = 9.5
 TargetStatus.Parent = scrollingFrame
+addCorner(TargetStatus, 6)
+addStroke(TargetStatus, Color3.fromRGB(150, 20, 40), 1, 0.35)
 
-local StatusCorner = Instance.new("UICorner")
-StatusCorner.CornerRadius = UDim.new(0, 5)
-StatusCorner.Parent = TargetStatus
+--==================================================
+-- زر الفتح والإغلاق العائم بالصورة المطلوبة (101992970574064)
+-- أخضر عند الفتح • أحمر عند الإغلاق + شرارات نار حول الزر
+--==================================================
 
--- زر الفتح والإغلاق الجانبي القابل للحركة (Draggable + Active)
+local OPEN_COLOR = Color3.fromRGB(25, 215, 95)
+local CLOSED_COLOR = Color3.fromRGB(235, 25, 50)
+
+local ToggleHalo = Instance.new("Frame")
+ToggleHalo.Name = "NHYQ_ToggleHalo"
+ToggleHalo.Size = UDim2.new(0, 64, 0, 64)
+ToggleHalo.Position = UDim2.new(0, 10, 0.5, -32)
+ToggleHalo.BackgroundColor3 = OPEN_COLOR
+ToggleHalo.BackgroundTransparency = 0.72
+ToggleHalo.BorderSizePixel = 0
+ToggleHalo.Active = false
+ToggleHalo.ZIndex = 5
+ToggleHalo.Parent = evilHubCustomGui
+addCorner(ToggleHalo, 999)
+
 local ToggleBtn = Instance.new("ImageButton")
 ToggleBtn.Name = "NHYQ_SideToggle"
-ToggleBtn.Size = UDim2.new(0, 45, 0, 45)
-ToggleBtn.Position = UDim2.new(0, 15, 0.5, -22)
-ToggleBtn.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+ToggleBtn.Size = UDim2.new(0, 56, 0, 56)
+ToggleBtn.Position = UDim2.new(0, 14, 0.5, -28)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(15, 7, 10)
 ToggleBtn.BorderSizePixel = 0
+ToggleBtn.Image = FLOATING_ICON_ID
+ToggleBtn.ScaleType = Enum.ScaleType.Crop
 ToggleBtn.Active = true
 ToggleBtn.Draggable = true
+ToggleBtn.ZIndex = 6
 ToggleBtn.Parent = evilHubCustomGui
+addCorner(ToggleBtn, 999)
+local toggleStroke = addStroke(ToggleBtn, OPEN_COLOR, 2.5, 0.05)
 
-local ToggleCorner = Instance.new("UICorner")
-ToggleCorner.CornerRadius = UDim.new(1, 0)
-ToggleCorner.Parent = ToggleBtn
+-- حاوية شرارات النار الملاصقة للزر فقط
+local SparkLayer = Instance.new("Frame")
+SparkLayer.Name = "NHYQ_ToggleFireSparks"
+SparkLayer.Size = UDim2.new(0, 104, 0, 104)
+SparkLayer.Position = UDim2.new(0, -10, 0.5, -52)
+SparkLayer.BackgroundTransparency = 1
+SparkLayer.BorderSizePixel = 0
+SparkLayer.Active = false
+SparkLayer.ZIndex = 4
+SparkLayer.Parent = evilHubCustomGui
 
-local ToggleStroke = Instance.new("UIStroke")
-ToggleStroke.Color = Color3.fromRGB(220, 0, 0)
-ToggleStroke.Thickness = 2
-ToggleStroke.Parent = ToggleBtn
+local firePalette = {
+	Color3.fromRGB(255, 220, 75),
+	Color3.fromRGB(255, 125, 25),
+	Color3.fromRGB(255, 55, 20),
+	Color3.fromRGB(220, 15, 35),
+}
 
-local ToggleLabel = Instance.new("TextLabel")
-ToggleLabel.Size = UDim2.new(1, 0, 1, 0)
-ToggleLabel.BackgroundTransparency = 1
-ToggleLabel.Text = "NHYQ"
-ToggleLabel.TextColor3 = Color3.fromRGB(255, 0, 0)
-ToggleLabel.TextSize = 10
-ToggleLabel.Font = Enum.Font.GothamBold
-ToggleLabel.Parent = ToggleBtn
+local rng = Random.new()
 
-ToggleBtn.MouseButton1Click:Connect(function()
-  Main.Visible = not Main.Visible
+local function spawnFireSpark()
+	if not SparkLayer or not SparkLayer.Parent or not ToggleBtn or not ToggleBtn.Parent then
+		return
+	end
+
+	local sparkSize = rng:NextInteger(3, 6)
+	local spark = Instance.new("Frame")
+	spark.Name = "FireSpark"
+	spark.Size = UDim2.new(0, sparkSize, 0, sparkSize)
+	spark.BackgroundColor3 = firePalette[rng:NextInteger(1, #firePalette)]
+	spark.BackgroundTransparency = rng:NextNumber(0.05, 0.25)
+	spark.BorderSizePixel = 0
+	spark.Active = false
+	spark.ZIndex = 4
+	spark.Parent = SparkLayer
+	addCorner(spark, 999)
+
+	local angle = rng:NextNumber(0, math.pi * 2)
+	local radius = rng:NextNumber(22, 31)
+	local centerX = SparkLayer.AbsoluteSize.X * 0.5
+	local centerY = SparkLayer.AbsoluteSize.Y * 0.5
+
+	local startX = centerX + math.cos(angle) * radius - (sparkSize * 0.5)
+	local startY = centerY + math.sin(angle) * radius - (sparkSize * 0.5)
+	spark.Position = UDim2.new(0, startX, 0, startY)
+
+	local driftX = math.cos(angle) * rng:NextNumber(10, 24) + rng:NextNumber(-8, 8)
+	local riseY = rng:NextNumber(-24, -10)
+	local fallY = rng:NextNumber(12, 26)
+	local lifeTime = rng:NextNumber(0.55, 1.05)
+
+	task.spawn(function()
+		local upTween = tweenService:Create(spark, TweenInfo.new(lifeTime * 0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.new(0, startX + driftX * 0.55, 0, startY + riseY),
+			Size = UDim2.new(0, math.max(2, sparkSize - 1), 0, math.max(2, sparkSize - 1)),
+		})
+		upTween:Play()
+		upTween.Completed:Wait()
+
+		if not spark.Parent then return end
+
+		local dropTween = tweenService:Create(spark, TweenInfo.new(lifeTime * 0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Position = UDim2.new(0, startX + driftX, 0, startY + fallY),
+			Size = UDim2.new(0, 1, 0, 1),
+			BackgroundTransparency = 1,
+		})
+		dropTween:Play()
+		dropTween.Completed:Wait()
+
+		if spark.Parent then
+			spark:Destroy()
+		end
+	end)
+end
+
+task.spawn(function()
+	while evilHubCustomGui and evilHubCustomGui.Parent do
+		local burst = rng:NextInteger(1, 2)
+		for _ = 1, burst do
+			spawnFireSpark()
+		end
+		task.wait(rng:NextNumber(0.06, 0.14))
+	end
 end)
 
-CloseBtn.MouseButton1Click:Connect(function()
-  Main.Visible = false
-end)
-
-local function f5()
-  local count = 0
-  for key, value in pairs(v2) do count = count + 1 end
-  if count == 0 then
-    TargetTitle.Text = "👥 اختيار الضحية: (لا يوجد)"
-  else
-    TargetTitle.Text = "👥 اختيار الضحية: (" .. count .. ")"
-  end
+local function updateToggleStateColor(isOpen)
+	local targetColor = isOpen and OPEN_COLOR or CLOSED_COLOR
+	local colorTweenInfo = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	tweenService:Create(toggleStroke, colorTweenInfo, { Color = targetColor }):Play()
+	tweenService:Create(ToggleHalo, colorTweenInfo, { BackgroundColor3 = targetColor }):Play()
 end
 
-local function f6()
-  for key2, value2 in pairs(v3) do
-    if players:FindFirstChild(key2) then return key2 end
-  end
-  for key3, value3 in pairs(v2) do
-    if players:FindFirstChild(key3) then return key3 end
-  end
-  return nil
-end
-
-local function f8()
-  for index2, value6 in ipairs(scrollingFrame2:GetChildren()) do
-    if value6:IsA("TextButton") then value6:Destroy() end
-  end
-
-  local count3 = 0
-  for index3, value7 in ipairs(players:GetPlayers()) do
-    local v14 = value7
-    local textButton12 = Instance.new("TextButton")
-    textButton12.Size = UDim2.new(1, -5, 0, 22)
-    textButton12.Position = UDim2.new(0, 2, 0, count3 * 24 + 2)
-
-    local displayName = v14.Name
-    if v14 == localPlayer then
-      displayName = displayName .. " (أنت)"
-    end
-
-    if v2[v14.Name] then
-      textButton12.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
-      textButton12.TextColor3 = Color3.fromRGB(255, 255, 255)
-      textButton12.Text = "✓ " .. displayName
-    else
-      textButton12.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-      textButton12.TextColor3 = Color3.fromRGB(200, 200, 200)
-      textButton12.Text = displayName
-    end
-
-    textButton12.Font = Enum.Font.Gotham
-    textButton12.TextSize = 10
-    textButton12.Parent = scrollingFrame2
-
-    local uiCorner27 = Instance.new("UICorner")
-    uiCorner27.CornerRadius = UDim.new(0, 4)
-    uiCorner27.Parent = textButton12
-
-    textButton12.MouseButton1Click:Connect(function()
-      if v2[v14.Name] then
-        v2[v14.Name] = nil
-      else
-        v2[v14.Name] = true
-      end
-      f8()
-      f5()
-    end)
-
-    count3 = count3 + 1
-  end
-  scrollingFrame2.CanvasSize = UDim2.new(0, 0, 0, count3 * 24 + 5)
-end
-
-SaveBtn.MouseButton1Click:Connect(function()
-  for key8, value12 in pairs(v2) do
-    v3[key8] = true
-  end
-  SaveBtn.Text = "تم الحفظ ✓"
-  task.wait(0.5)
-  SaveBtn.Text = "حفظ ⚙️"
-end)
-
-local v15
-
-local function f9()
-  local v16 = {}
-  for key5, value8 in pairs(v2) do
-    if not players:FindFirstChild(key5) then
-      table.insert(v16, key5)
-    end
-  end
-
-  for index4, value9 in ipairs(v16) do
-    v2[value9] = nil
-    if v15 == value9 then
-      v15 = nil
-      TargetStatus.Text = "الهدف غادر اللعبة"
-    end
-  end
-
-  if #v16 > 0 then
-    f8()
-    f5()
-  end
-end
-
-local function f10()
-  if v5 == "virtual" then
-    return f6() or ""
-  elseif v5 == "mystic" then
-    local v17 = {}
-    for key6, value10 in pairs(v3) do
-      if players:FindFirstChild(key6) then
-        table.insert(v17, key6:sub(1, 1))
-      end
-    end
-    if #v17 == 0 then
-      for key7, value11 in pairs(v2) do
-        if players:FindFirstChild(key7) then
-          table.insert(v17, key7:sub(1, 1))
-        end
-      end
-    end
-    if #v17 > 0 then
-      return table.concat(v17, ",")
-    end
-    return ""
-  else
-    return (f6() or ""):sub(1, 3)
-  end
-end
-
-local function f11(p4)
-  f3(p4)
-end
-
-local v19
-
-StartBtn.MouseButton1Click:Connect(function()
-  local v20
-
-  if v4 then
-    v4 = false
-    if v19 then task.cancel(v19) end
-
-    StartBtn.Text = "بدأ تفعيل"
-    StartBtn.BackgroundColor3 = Color3.fromRGB(130, 0, 0)
-
-    v15 = nil
-    TargetStatus.Text = "الوضع الحالي: خامل"
-    return
-  else
-    f9()
-    local v21 = f6()
-
-    if not v21 and v5 ~= "mystic" then
-      TargetStatus.Text = "يرجى تحديد ضحية أولاً!"
-      return
-    else
-      local text = InputBox.Text
-      v20 = {}
-
-      for match in text:gmatch("[^\r\n]+") do
-        if match ~= "" then
-          table.insert(v20, match)
-        end
-      end
-
-      v4 = true
-
-      StartBtn.Text = "إيقاف التفعيل"
-      StartBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
-
-      v15 = v21 or "وضع غامض متعدد"
-      TargetStatus.Text = "الهدف النشط: " .. v15
-
-      v19 = task.spawn(function()
-        while v4 do
-          if v5 ~= "mystic" and not players:FindFirstChild(v15) then
-            f9()
-            local v22 = f6()
-
-            if not v22 then
-              v4 = false
-              StartBtn.Text = "بدأ تفعيل"
-              StartBtn.BackgroundColor3 = Color3.fromRGB(130, 0, 0)
-              break
-            end
-
-            v15 = v22
-            TargetStatus.Text = "الهدف النشط: " .. v15
-          end
-
-          local v23 = f10()
-
-          for index5, value13 in ipairs(v20) do
-            if not v4 then break end
-
-            local formattedMsg = (value13:gsub(" sa", " " .. v23))
-            f11(formattedMsg)
-
-            if selectedDelay > 0 then
-              task.wait(selectedDelay)
-            else
-              task.wait()
-            end
-          end
-
-          if not v6 then
-            v4 = false
-            StartBtn.Text = "بدأ تفعيل"
-            StartBtn.BackgroundColor3 = Color3.fromRGB(130, 0, 0)
-            break
-          end
-
-          if selectedDelay > 0 then
-            task.wait(selectedDelay)
-          else
-            task.wait()
-          end
-        end
-      end)
-
-      return
-    end
-  end
+runService.Heartbeat:Connect(function()
+	if ToggleBtn and ToggleHalo then
+		ToggleHalo.Position = UDim2.new(
+			ToggleBtn.Position.X.Scale,
+			ToggleBtn.Position.X.Offset - 4,
+			ToggleBtn.Position.Y.Scale,
+			ToggleBtn.Position.Y.Offset - 4
+		)
+	end
+	if ToggleBtn and SparkLayer then
+		local btnCenterOffsetX = ToggleBtn.Position.X.Offset + (ToggleBtn.Size.X.Offset * 0.5)
+		local btnCenterOffsetY = ToggleBtn.Position.Y.Offset + (ToggleBtn.Size.Y.Offset * 0.5)
+		SparkLayer.Position = UDim2.new(
+			ToggleBtn.Position.X.Scale,
+			btnCenterOffsetX - (SparkLayer.Size.X.Offset * 0.5),
+			ToggleBtn.Position.Y.Scale,
+			btnCenterOffsetY - (SparkLayer.Size.Y.Offset * 0.5)
+		)
+	end
 end)
 
 task.spawn(function()
-  while true do
-    task.wait(2)
-    f9()
-    if Main.Visible then
-      f8()
-    end
-  end
+	while ToggleHalo and ToggleHalo.Parent do
+		local t1 = tweenService:Create(ToggleHalo, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+			Size = UDim2.new(0, 70, 0, 70),
+			BackgroundTransparency = 0.88,
+		})
+		t1:Play()
+		t1.Completed:Wait()
+
+		local t2 = tweenService:Create(ToggleHalo, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+			Size = UDim2.new(0, 62, 0, 62),
+			BackgroundTransparency = 0.68,
+		})
+		t2:Play()
+		t2.Completed:Wait()
+	end
 end)
 
-f4()
-f8()
+local function setMainVisible(state)
+	updateToggleStateColor(state)
+
+	if state then
+		Main.Visible = true
+		Main.Size = UDim2.new(0, MAIN_WIDTH - 36, 0, MAIN_HEIGHT - 65)
+		mainStroke.Transparency = 0.55
+		local openTween = tweenService:Create(Main, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = UDim2.new(0, MAIN_WIDTH, 0, MAIN_HEIGHT),
+		})
+		tweenService:Create(mainStroke, TweenInfo.new(0.24), { Transparency = 0.1 }):Play()
+		openTween:Play()
+	else
+		local closeTween = tweenService:Create(Main, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Size = UDim2.new(0, MAIN_WIDTH - 36, 0, MAIN_HEIGHT - 75),
+		})
+		tweenService:Create(mainStroke, TweenInfo.new(0.18), { Transparency = 0.8 }):Play()
+		closeTween:Play()
+		closeTween.Completed:Connect(function()
+			if not Main.Visible then return end
+			Main.Visible = false
+			Main.Size = UDim2.new(0, MAIN_WIDTH, 0, MAIN_HEIGHT)
+		end)
+	end
+end
+
+updateToggleStateColor(Main.Visible)
+
+ToggleBtn.MouseButton1Click:Connect(function()
+	playClick()
+	local clickPop = tweenService:Create(ToggleBtn, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.new(0, 50, 0, 50),
+	})
+	clickPop:Play()
+	clickPop.Completed:Connect(function()
+		tweenService:Create(ToggleBtn, TweenInfo.new(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = UDim2.new(0, 56, 0, 56),
+		}):Play()
+	end)
+
+	setMainVisible(not Main.Visible)
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+	playClick()
+	setMainVisible(false)
+end)
+
+--==================================================
+-- منطق اختيار الضحايا والتنفيذ
+--==================================================
+
+local function updateSelectedCount()
+	local count = 0
+	for _ in pairs(v2) do
+		count += 1
+	end
+	TargetTitle.Text = count == 0 and "اختيار الضحية: (لا يوجد)" or ("اختيار الضحية: (" .. count .. ")")
+end
+
+local function pickActiveTarget()
+	for name in pairs(v3) do
+		if players:FindFirstChild(name) then
+			return name
+		end
+	end
+	for name in pairs(v2) do
+		if players:FindFirstChild(name) then
+			return name
+		end
+	end
+	return nil
+end
+
+local function createPlayerRow(plrName, index, isSelf)
+	local isSelected = v2[plrName] == true
+	local pBtn = Instance.new("TextButton")
+	pBtn.Size = UDim2.new(1, -4, 0, 19)
+	pBtn.Position = UDim2.new(0, 2, 0, index * 21 + 1)
+
+	local displayName = isSelf and ("★ " .. plrName .. " (أنت)") or plrName
+	if isSelected then
+		pBtn.BackgroundColor3 = Color3.fromRGB(25, 185, 95)
+		pBtn.TextColor3 = Color3.fromRGB(10, 15, 12)
+		pBtn.Text = "✓ " .. displayName .. " [مختار]"
+	else
+		pBtn.BackgroundColor3 = isSelf and Color3.fromRGB(36, 15, 22) or Color3.fromRGB(28, 15, 20)
+		pBtn.TextColor3 = isSelf and Color3.fromRGB(255, 195, 205) or Color3.fromRGB(225, 205, 210)
+		pBtn.Text = displayName
+	end
+
+	pBtn.Font = Enum.Font.GothamBlack
+	pBtn.TextSize = 9
+	pBtn.Parent = scrollingFrame2
+	addCorner(pBtn, 5)
+	addStroke(
+		pBtn,
+		isSelected and Color3.fromRGB(145, 255, 185)
+			or (isSelf and Color3.fromRGB(220, 35, 60) or Color3.fromRGB(140, 20, 38)),
+		isSelected and 1.4 or 1,
+		isSelected and 0.05 or 0.4
+	)
+
+	pBtn.MouseButton1Click:Connect(function()
+		playClick()
+		v2[plrName] = not v2[plrName] or nil
+		rebuildPlayerList()
+		updateSelectedCount()
+	end)
+end
+
+local function rebuildPlayerList()
+	for _, child in ipairs(scrollingFrame2:GetChildren()) do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+
+	local count = 0
+	if localPlayer then
+		createPlayerRow(localPlayer.Name, count, true)
+		count += 1
+	end
+
+	for _, plr in ipairs(players:GetPlayers()) do
+		if plr ~= localPlayer then
+			createPlayerRow(plr.Name, count, false)
+			count += 1
+		end
+	end
+
+	scrollingFrame2.CanvasSize = UDim2.new(0, 0, 0, count * 21 + 4)
+end
+
+SaveBtn.MouseButton1Click:Connect(function()
+	playClick()
+	table.clear(v3)
+	for name in pairs(v2) do
+		v3[name] = true
+	end
+	SaveBtn.Text = "تم الحفظ ✓"
+	SaveBtn.BackgroundColor3 = Color3.fromRGB(150, 15, 35)
+	task.wait(0.55)
+	SaveBtn.Text = "حفظ"
+	SaveBtn.BackgroundColor3 = Color3.fromRGB(36, 12, 18)
+end)
+
+local activeTargetName
+
+local function pruneLeftPlayers()
+	local removed = false
+	for name in pairs(v2) do
+		if not players:FindFirstChild(name) then
+			v2[name] = nil
+			removed = true
+			if activeTargetName == name then
+				activeTargetName = nil
+				TargetStatus.Text = "الهدف غادر اللعبة"
+			end
+		end
+	end
+	for name in pairs(v3) do
+		if not players:FindFirstChild(name) then
+			v3[name] = nil
+		end
+	end
+	if removed then
+		rebuildPlayerList()
+		updateSelectedCount()
+	end
+end
+
+local function buildReplacementToken()
+	if v5 == "virtual" then
+		return pickActiveTarget() or ""
+	elseif v5 == "mystic" then
+		local initials = {}
+		local sourceTable = next(v3) and v3 or v2
+		for name in pairs(sourceTable) do
+			if players:FindFirstChild(name) then
+				table.insert(initials, name:sub(1, 1))
+			end
+		end
+		return table.concat(initials, ",")
+	else
+		return (pickActiveTarget() or ""):sub(1, 3)
+	end
+end
+
+local function resetStartButton(statusMsg)
+	isRunning = false
+	StartBtn.Text = "بدأ تفعيل"
+	StartBtn.BackgroundColor3 = Color3.fromRGB(185, 12, 32)
+	activeTargetName = nil
+	if statusMsg then
+		TargetStatus.Text = statusMsg
+	end
+end
+
+local function realDelayWait(seconds)
+	if seconds <= 0 then
+		runService.Heartbeat:Wait()
+		return
+	end
+	local deadline = os.clock() + seconds
+	while isRunning and os.clock() < deadline do
+		local remaining = deadline - os.clock()
+		task.wait(math.min(remaining, 0.05))
+	end
+end
+
+local runnerThread
+
+StartBtn.MouseButton1Click:Connect(function()
+	playClick()
+
+	if isRunning then
+		if runnerThread then
+			task.cancel(runnerThread)
+			runnerThread = nil
+		end
+		resetStartButton("الوضع الحالي: خامل")
+		return
+	end
+
+	pruneLeftPlayers()
+	local firstTarget = pickActiveTarget()
+
+	if not firstTarget and v5 ~= "mystic" then
+		TargetStatus.Text = "يرجى تحديد ضحية أولاً!"
+		return
+	end
+
+	local lines = {}
+	for line in InputBox.Text:gmatch("[^\r\n]+") do
+		if line ~= "" then
+			table.insert(lines, line)
+		end
+	end
+
+	if #lines == 0 then
+		TargetStatus.Text = "أدخل أمراً واحداً على الأقل!"
+		return
+	end
+
+	isRunning = true
+	StartBtn.Text = "إيقاف التفعيل"
+	StartBtn.BackgroundColor3 = Color3.fromRGB(0, 155, 65)
+
+	activeTargetName = firstTarget or "وضع غامض متعدد"
+	TargetStatus.Text = "الهدف النشط: " .. activeTargetName
+
+	runnerThread = task.spawn(function()
+		while isRunning do
+			if v5 ~= "mystic" and not players:FindFirstChild(activeTargetName) then
+				pruneLeftPlayers()
+				local nextTarget = pickActiveTarget()
+				if not nextTarget then
+					resetStartButton("الهدف غادر اللعبة")
+					break
+				end
+				activeTargetName = nextTarget
+				TargetStatus.Text = "الهدف النشط: " .. activeTargetName
+			end
+
+			local token = buildReplacementToken()
+			for _, cmdLine in ipairs(lines) do
+				if not isRunning then break end
+				local formattedMsg = cmdLine:gsub(" sa", " " .. token)
+				f3(formattedMsg)
+
+				if selectedDelay > 0 then
+					realDelayWait(selectedDelay)
+				end
+			end
+
+			if not loopEnabled then
+				resetStartButton("الوضع الحالي: خامل")
+				break
+			end
+
+			realDelayWait(selectedDelay)
+		end
+	end)
+end)
+
+players.PlayerAdded:Connect(rebuildPlayerList)
+players.PlayerRemoving:Connect(function()
+	pruneLeftPlayers()
+	rebuildPlayerList()
+end)
+
+refreshModeButtons()
+rebuildPlayerList()
