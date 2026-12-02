@@ -1,0 +1,1611 @@
+-- NHYQ HUB - SILVER & ICE EDITION
+-- [ تصميم جذري جديد • By گلر • NHYQ ]
+
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TeleportService = game:GetService("TeleportService")
+local TextChatService = game:GetService("TextChatService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+local Debris = game:GetService("Debris")
+
+local GUI_NAME = "NHYQ_HUB_GUI"
+local LEGACY_GUI_NAME = "VEX_HUB_VR7"
+
+-- ============================================
+-- [ إغلاق الواجهة القديمة وإعادة فتح الجديدة ]
+-- ============================================
+_G.NHYQ_Spectate = false
+_G.GhostMode = false
+_G.Noclip = false
+_G.InfJump = false
+_G.BSpam = false
+
+pcall(function()
+	for _, oldName in ipairs({GUI_NAME, LEGACY_GUI_NAME}) do
+		local existing = game.CoreGui:FindFirstChild(oldName)
+		if existing then
+			existing:Destroy()
+		end
+	end
+end)
+
+pcall(function()
+	local oldGhost = workspace:FindFirstChild("NHYQ_Ghost_Body")
+	if oldGhost then
+		oldGhost:Destroy()
+	end
+end)
+
+-- ============================================
+-- [ باليت الألوان المستوحاة من الصورة ]
+-- ============================================
+local THEME = {
+	VoidBlack = Color3.fromRGB(7, 8, 11),       -- أسود عميق للخلفية
+	PanelDark = Color3.fromRGB(14, 16, 22),       -- داكن معدني للبطاقات
+	PanelHover = Color3.fromRGB(22, 26, 35),      -- حالة التحويم
+	SilverBright = Color3.fromRGB(232, 238, 248), -- فضي لامع رئيسي
+	SilverMid = Color3.fromRGB(165, 175, 192),    -- فضي متوسط للنصوص الثانوية
+	SilverBorder = Color3.fromRGB(190, 202, 222), -- إطار فضي مصقول
+	IceBlue = Color3.fromRGB(115, 195, 255),      -- أزرق جليدي للتفعيل النشط
+	GoldAccent = Color3.fromRGB(214, 174, 86),    -- لمسة ذهبية مستوحاة من السيف
+	OffSlate = Color3.fromRGB(42, 47, 58)         -- حالة الإطفاء
+}
+
+local Mouse = Player:GetMouse()
+local NHYQ_TOGGLE_IMAGE_ID = "127760569280390"
+local NHYQ_INNER_IMAGE_ID = "115653755500415"
+local NHYQ_ICON = "rbxthumb://type=Asset&w=420&h=420&id=" .. NHYQ_TOGGLE_IMAGE_ID
+
+local BombSupportedMaps = {
+	[116635984204928] = true,
+	[115276493468604] = true,
+	[122739642341121] = true,
+	[71907075288481] = true,
+	[108510324185678] = true,
+	[11379739543] = true,
+	[120920474420629] = true
+}
+
+-- متغيرات الحالة
+_G.CustomSpeed = _G.CustomSpeed or 16
+_G.CustomJump = _G.CustomJump or 50
+_G.LastTargetName = _G.LastTargetName or ""
+_G.NHYQ_LagReduced = _G.NHYQ_LagReduced or false
+_G.NHYQ_RealHeadless = _G.NHYQ_RealHeadless or false
+
+local bang2Running = false
+local bang2Selected = nil
+local bang2Track = nil
+local bang2AnimId = "121803583995185"
+local ModeReturnPositions = {}
+local CurrentTarget = nil
+
+-- ============================================
+-- [ دوال التنسيق والصوت والإشعارات ]
+-- ============================================
+local function Round(obj, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or 14)
+	c.Parent = obj
+	return c
+end
+
+local function Stroke(obj, color, thickness, transparency)
+	local s = Instance.new("UIStroke")
+	s.Color = color or THEME.SilverBorder
+	s.Thickness = thickness or 1.5
+	s.Transparency = transparency or 0.25
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = obj
+	return s
+end
+
+local function PlayCue(soundId, volume)
+	pcall(function()
+		local snd = Instance.new("Sound")
+		snd.SoundId = "rbxassetid://" .. tostring(soundId)
+		snd.Volume = volume or 1.5
+		snd.Parent = SoundService
+		snd:Play()
+		Debris:AddItem(snd, 2.5)
+	end)
+end
+
+local function NotifyNHYQ(title, text, icon)
+	PlayCue(3398620867, 1.5)
+	pcall(function()
+		game:GetService("StarterGui"):SetCore("SendNotification", {
+			Title = "NHYQ • " .. tostring(title),
+			Text = tostring(text),
+			Icon = icon or NHYQ_ICON,
+			Duration = 6
+		})
+	end)
+end
+
+-- تطبيق الكاميرا حسب حالة المشاهدة أو الشخصية
+local function SyncCameraSubject()
+	pcall(function()
+		if _G.NHYQ_Spectate and CurrentTarget and CurrentTarget.Character then
+			local tHum = CurrentTarget.Character:FindFirstChildOfClass("Humanoid")
+			if tHum then
+				workspace.CurrentCamera.CameraSubject = tHum
+				return
+			end
+		end
+		if Player.Character then
+			local hum = Player.Character:FindFirstChildOfClass("Humanoid")
+			if hum then
+				workspace.CurrentCamera.CameraSubject = hum
+			end
+		end
+	end)
+end
+
+-- إرجاع اللاعب إلى موقعه الأصلي وتصفير أي سرعات زائدة بأمان
+local function ReturnPlayerToSavedPos(modeType)
+	local savedCF = ModeReturnPositions[modeType]
+	ModeReturnPositions[modeType] = nil
+	pcall(function()
+		local char = Player.Character
+		if not char then return end
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		local hrp = char:FindFirstChild("HumanoidRootPart")
+		if hum then
+			hum.Sit = false
+			hum.PlatformStand = false
+		end
+		if hrp then
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.AssemblyAngularVelocity = Vector3.zero
+			if savedCF then
+				hrp.CFrame = savedCF
+			end
+		end
+	end)
+end
+
+-- ============================================
+-- [ نظام الهيدلس الفعلي على الشخصية ]
+-- ============================================
+local function ApplyRealHeadlessToCharacter(char, enabled)
+	if not char then return end
+	pcall(function()
+		local head = char:FindFirstChild("Head")
+		if head and head:IsA("BasePart") then
+			head.Transparency = enabled and 1 or 0
+			if head:FindFirstChild("Mesh") then
+				head.Mesh.Scale = enabled and Vector3.new(0.001, 0.001, 0.001) or Vector3.new(1.25, 1.25, 1.25)
+			end
+			for _, d in pairs(head:GetChildren()) do
+				if d:IsA("Decal") or d:IsA("Texture") then
+					d.Transparency = enabled and 1 or 0
+				end
+			end
+		end
+
+		for _, item in pairs(char:GetDescendants()) do
+			if item:IsA("Accessory") or item:IsA("Hat") then
+				local handle = item:FindFirstChild("Handle")
+				if handle and handle:IsA("BasePart") then
+					local isHeadPiece = handle:FindFirstChild("FaceFrontAttachment")
+						or handle:FindFirstChild("HairAttachment")
+						or handle:FindFirstChild("HatAttachment")
+						or handle:FindFirstChild("FaceCenterAttachment")
+					if isHeadPiece then
+						handle.Transparency = enabled and 1 or 0
+						for _, sub in pairs(handle:GetDescendants()) do
+							if sub:IsA("Decal") or sub:IsA("Texture") then
+								sub.Transparency = enabled and 1 or 0
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+Player.CharacterAdded:Connect(function(newChar)
+	task.wait(0.25)
+	if _G.NHYQ_RealHeadless then
+		ApplyRealHeadlessToCharacter(newChar, true)
+	end
+	SyncCameraSubject()
+end)
+
+-- ============================================
+-- [ إنشاء ScreenGui ]
+-- ============================================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = GUI_NAME
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = game.CoreGui
+
+-- ============================================
+-- [ الإطار الرئيسي NHYQ ]
+-- ============================================
+local OPEN_SIZE = UDim2.new(0.74, 0, 0.66, 0)
+local OPEN_POS = UDim2.new(0.5, 0, 0.55, 0)
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "NHYQ_MainFrame"
+MainFrame.Size = OPEN_SIZE
+MainFrame.Position = OPEN_POS
+MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+MainFrame.BackgroundColor3 = THEME.VoidBlack
+MainFrame.BorderSizePixel = 0
+MainFrame.Visible = false
+MainFrame.ClipsDescendants = true
+MainFrame.ZIndex = 10
+MainFrame.Parent = ScreenGui
+Round(MainFrame, 24)
+Stroke(MainFrame, THEME.SilverBorder, 1.8, 0.2)
+
+-- صورة القائمة الداخلية وحواف مدورة
+local InnerBgImage = Instance.new("ImageLabel")
+InnerBgImage.Name = "NHYQ_InnerMenuImage"
+InnerBgImage.Size = UDim2.new(1, 0, 1, 0)
+InnerBgImage.Position = UDim2.new(0, 0, 0, 0)
+InnerBgImage.BackgroundTransparency = 1
+InnerBgImage.Image = "rbxassetid://" .. NHYQ_INNER_IMAGE_ID
+InnerBgImage.ImageTransparency = 0.25
+InnerBgImage.ScaleType = Enum.ScaleType.Crop
+InnerBgImage.ZIndex = 11
+InnerBgImage.Parent = MainFrame
+Round(InnerBgImage, 24)
+
+local InnerOverlay = Instance.new("Frame")
+InnerOverlay.Name = "NHYQ_InnerOverlay"
+InnerOverlay.Size = UDim2.new(1, 0, 1, 0)
+InnerOverlay.Position = UDim2.new(0, 0, 0, 0)
+InnerOverlay.BackgroundColor3 = THEME.VoidBlack
+InnerOverlay.BackgroundTransparency = 0.45
+InnerOverlay.BorderSizePixel = 0
+InnerOverlay.ZIndex = 12
+InnerOverlay.Parent = MainFrame
+Round(InnerOverlay, 24)
+
+local SizeConstraint = Instance.new("UISizeConstraint")
+SizeConstraint.MinSize = Vector2.new(310, 220)
+SizeConstraint.MaxSize = Vector2.new(560, 350)
+SizeConstraint.Parent = MainFrame
+
+local isAnimatingWindow = false
+
+local function ToggleMainWindow(forceState)
+	if isAnimatingWindow then return end
+	local nextState = (forceState ~= nil) and forceState or (not MainFrame.Visible)
+	isAnimatingWindow = true
+
+	if nextState then
+		MainFrame.Position = OPEN_POS
+		MainFrame.Size = UDim2.new(0.45, 0, 0.4, 0)
+		MainFrame.Visible = true
+		local openTween = TweenService:Create(MainFrame, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = OPEN_SIZE,
+			Position = OPEN_POS
+		})
+		openTween:Play()
+		openTween.Completed:Connect(function()
+			isAnimatingWindow = false
+		end)
+	else
+		local closeTween = TweenService:Create(MainFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Size = UDim2.new(0.5, 0, 0.44, 0),
+			Position = OPEN_POS
+		})
+		closeTween:Play()
+		closeTween.Completed:Connect(function()
+			MainFrame.Visible = false
+			MainFrame.Size = OPEN_SIZE
+			MainFrame.Position = OPEN_POS
+			isAnimatingWindow = false
+		end)
+	end
+end
+
+-- ============================================
+-- [ الزر العائم الرئيسي NHYQ مع سحب سلس بالأصبع ]
+-- ============================================
+local FloatBtn = Instance.new("ImageButton")
+FloatBtn.Name = "NHYQ_FloatBtn"
+FloatBtn.Size = UDim2.new(0, 60, 0, 60)
+FloatBtn.Position = UDim2.new(0, 24, 0.42, 0)
+FloatBtn.BackgroundColor3 = THEME.PanelDark
+FloatBtn.Image = "rbxassetid://" .. NHYQ_TOGGLE_IMAGE_ID
+FloatBtn.ScaleType = Enum.ScaleType.Crop
+FloatBtn.AutoButtonColor = false
+FloatBtn.ZIndex = 80
+FloatBtn.Parent = ScreenGui
+Round(FloatBtn, 30)
+local FloatStroke = Stroke(FloatBtn, THEME.SilverBright, 2, 0.1)
+
+local FloatBadge = Instance.new("TextLabel")
+FloatBadge.Size = UDim2.new(0, 56, 0, 16)
+FloatBadge.Position = UDim2.new(0.5, -28, 1, 4)
+FloatBadge.BackgroundColor3 = THEME.VoidBlack
+FloatBadge.Text = "NHYQ"
+FloatBadge.TextColor3 = THEME.SilverBright
+FloatBadge.Font = Enum.Font.GothamBold
+FloatBadge.TextSize = 10
+FloatBadge.ZIndex = 81
+FloatBadge.Parent = FloatBtn
+Round(FloatBadge, 8)
+Stroke(FloatBadge, THEME.GoldAccent, 1, 0.3)
+
+do
+	local draggingBtn = false
+	local wasDragged = false
+	local touchStartPos = Vector2.zero
+	local btnStartPos = Vector2.zero
+	local activeInput = nil
+
+	local function ClampToViewport(x, y, width, height)
+		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+		local maxX = math.max(8, vp.X - width - 8)
+		local maxY = math.max(8, vp.Y - height - 26)
+		return math.clamp(x, 8, maxX), math.clamp(y, 8, maxY)
+	end
+
+	FloatBtn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			draggingBtn = true
+			wasDragged = false
+			activeInput = input
+			touchStartPos = Vector2.new(input.Position.X, input.Position.Y)
+			btnStartPos = Vector2.new(FloatBtn.AbsolutePosition.X, FloatBtn.AbsolutePosition.Y)
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if draggingBtn and input == activeInput then
+			local currentPos = Vector2.new(input.Position.X, input.Position.Y)
+			local delta = currentPos - touchStartPos
+			if delta.Magnitude > 5 then
+				wasDragged = true
+			end
+			local newX, newY = ClampToViewport(
+				btnStartPos.X + delta.X,
+				btnStartPos.Y + delta.Y,
+				FloatBtn.AbsoluteSize.X,
+				FloatBtn.AbsoluteSize.Y
+			)
+			FloatBtn.Position = UDim2.fromOffset(newX, newY)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if draggingBtn and input == activeInput then
+			local shouldToggle = not wasDragged
+			draggingBtn = false
+			activeInput = nil
+			if shouldToggle then
+				ToggleMainWindow()
+			end
+		end
+	end)
+end
+
+FloatBtn.MouseEnter:Connect(function()
+	TweenService:Create(FloatStroke, TweenInfo.new(0.18), {
+		Color = THEME.IceBlue
+	}):Play()
+end)
+
+FloatBtn.MouseLeave:Connect(function()
+	TweenService:Create(FloatStroke, TweenInfo.new(0.18), {
+		Color = THEME.SilverBright
+	}):Play()
+end)
+
+-- ============================================
+-- [ شريط العنوان العلوي ]
+-- ============================================
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, -12, 0, 44)
+TopBar.Position = UDim2.new(0, 6, 0, 6)
+TopBar.BackgroundColor3 = THEME.PanelDark
+TopBar.BackgroundTransparency = 0.2
+TopBar.BorderSizePixel = 0
+TopBar.ZIndex = 15
+TopBar.Parent = MainFrame
+Round(TopBar, 16)
+Stroke(TopBar, THEME.SilverBorder, 1, 0.55)
+
+local TopTitle = Instance.new("TextLabel")
+TopTitle.Size = UDim2.new(0.65, -14, 0, 20)
+TopTitle.Position = UDim2.new(0, 14, 0, 5)
+TopTitle.BackgroundTransparency = 1
+TopTitle.Text = "NHYQ"
+TopTitle.TextColor3 = THEME.SilverBright
+TopTitle.Font = Enum.Font.GothamBlack
+TopTitle.TextSize = 15
+TopTitle.TextXAlignment = Enum.TextXAlignment.Left
+TopTitle.ZIndex = 16
+TopTitle.Parent = TopBar
+
+local TopBy = Instance.new("TextLabel")
+TopBy.Size = UDim2.new(0.65, -14, 0, 14)
+TopBy.Position = UDim2.new(0, 14, 0, 25)
+TopBy.BackgroundTransparency = 1
+TopBy.Text = "By گلر"
+TopBy.TextColor3 = THEME.GoldAccent
+TopBy.Font = Enum.Font.GothamBold
+TopBy.TextSize = 11
+TopBy.TextXAlignment = Enum.TextXAlignment.Left
+TopBy.ZIndex = 16
+TopBy.Parent = TopBar
+
+local CountPill = Instance.new("TextLabel")
+CountPill.Size = UDim2.new(0, 64, 0, 24)
+CountPill.Position = UDim2.new(1, -104, 0.5, -12)
+CountPill.BackgroundColor3 = THEME.VoidBlack
+CountPill.BackgroundTransparency = 0.25
+CountPill.Text = "0"
+CountPill.TextColor3 = THEME.IceBlue
+CountPill.Font = Enum.Font.GothamBold
+CountPill.TextSize = 12
+CountPill.ZIndex = 16
+CountPill.Parent = TopBar
+Round(CountPill, 12)
+Stroke(CountPill, THEME.SilverBorder, 1, 0.5)
+
+task.spawn(function()
+	while task.wait(1) do
+		if ScreenGui.Parent then
+			CountPill.Text = tostring(#Players:GetPlayers()) .. " P"
+		end
+	end
+end)
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 28, 0, 28)
+CloseBtn.Position = UDim2.new(1, -36, 0.5, -14)
+CloseBtn.BackgroundColor3 = THEME.PanelHover
+CloseBtn.BackgroundTransparency = 0.2
+CloseBtn.Text = "×"
+CloseBtn.TextColor3 = THEME.SilverBright
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 16
+CloseBtn.ZIndex = 16
+CloseBtn.Parent = TopBar
+Round(CloseBtn, 14)
+Stroke(CloseBtn, THEME.SilverBorder, 1, 0.5)
+CloseBtn.MouseButton1Click:Connect(function()
+	ToggleMainWindow(false)
+end)
+
+-- سحب النافذة من الشريط العلوي
+do
+	local draggingBar = false
+	local barStart = Vector2.zero
+	local frameStart = UDim2.new()
+	local activeBarInput = nil
+
+	TopBar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			draggingBar = true
+			activeBarInput = input
+			barStart = Vector2.new(input.Position.X, input.Position.Y)
+			frameStart = MainFrame.Position
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if draggingBar and input == activeBarInput then
+			local delta = Vector2.new(input.Position.X, input.Position.Y) - barStart
+			MainFrame.Position = UDim2.new(
+				frameStart.X.Scale,
+				frameStart.X.Offset + delta.X,
+				frameStart.Y.Scale,
+				frameStart.Y.Offset + delta.Y
+			)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if draggingBar and input == activeBarInput then
+			draggingBar = false
+			activeBarInput = nil
+		end
+	end)
+end
+
+-- ============================================
+-- [ شريط التبويبات ]
+-- ============================================
+local TabBar = Instance.new("Frame")
+TabBar.Size = UDim2.new(0.28, 0, 1, -60)
+TabBar.Position = UDim2.new(0, 8, 0, 54)
+TabBar.BackgroundColor3 = THEME.PanelDark
+TabBar.BackgroundTransparency = 0.25
+TabBar.BorderSizePixel = 0
+TabBar.ZIndex = 15
+TabBar.Parent = MainFrame
+Round(TabBar, 16)
+Stroke(TabBar, THEME.SilverBorder, 1, 0.6)
+
+local TabLayout = Instance.new("UIListLayout")
+TabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+TabLayout.Padding = UDim.new(0, 6)
+TabLayout.Parent = TabBar
+
+local TabPad = Instance.new("UIPadding")
+TabPad.PaddingTop = UDim.new(0, 8)
+TabPad.PaddingBottom = UDim.new(0, 8)
+TabPad.PaddingLeft = UDim.new(0, 6)
+TabPad.PaddingRight = UDim.new(0, 6)
+TabPad.Parent = TabBar
+
+local TabButtons = {}
+
+local function CreateTabBtn(label, order)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, 0, 0, 34)
+	btn.BackgroundColor3 = THEME.VoidBlack
+	btn.BackgroundTransparency = 0.25
+	btn.Text = label
+	btn.TextColor3 = THEME.SilverMid
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 11
+	btn.TextWrapped = true
+	btn.LayoutOrder = order
+	btn.ZIndex = 16
+	btn.Parent = TabBar
+	Round(btn, 12)
+	local st = Stroke(btn, THEME.SilverBorder, 1, 0.7)
+	table.insert(TabButtons, {Button = btn, Stroke = st})
+	return btn
+end
+
+local HomeTabBtn = CreateTabBtn("NHYQ الرئيسية", 1)
+local MainTabBtn = CreateTabBtn("NHYQ الاستهداف", 2)
+local PlayerTabBtn = CreateTabBtn("NHYQ اللاعب", 3)
+local OtherTabBtn = CreateTabBtn("NHYQ أدوات", 4)
+
+-- ============================================
+-- [ منطقة المحتوى ]
+-- ============================================
+local ContentHolder = Instance.new("Frame")
+ContentHolder.Size = UDim2.new(0.72, -18, 1, -60)
+ContentHolder.Position = UDim2.new(0.28, 12, 0, 54)
+ContentHolder.BackgroundTransparency = 1
+ContentHolder.ZIndex = 15
+ContentHolder.Parent = MainFrame
+
+local HomeContent = Instance.new("ScrollingFrame")
+local MainContent = Instance.new("ScrollingFrame")
+local PlayerContent = Instance.new("ScrollingFrame")
+local OtherContent = Instance.new("ScrollingFrame")
+
+local AllPages = {
+	Home = HomeContent,
+	Main = MainContent,
+	Player = PlayerContent,
+	Other = OtherContent
+}
+
+for _, page in pairs(AllPages) do
+	page.Size = UDim2.new(1, 0, 1, 0)
+	page.BackgroundTransparency = 1
+	page.ScrollBarThickness = 3
+	page.ScrollBarImageColor3 = THEME.SilverBright
+	page.CanvasSize = UDim2.new(0, 0, 0, 720)
+	page.Visible = false
+	page.ZIndex = 16
+	page.Parent = ContentHolder
+end
+HomeContent.Visible = true
+
+-- ============================================
+-- [ نظام التفعيل والإطفاء الحديث (Toggle Switch) ]
+-- ============================================
+local function CreateNHYQToggle(text, yPos, parent, onChanged)
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, -6, 0, 42)
+	card.Position = UDim2.new(0, 3, 0, yPos)
+	card.BackgroundColor3 = THEME.PanelDark
+	card.BackgroundTransparency = 0.25
+	card.ZIndex = 17
+	card.Parent = parent
+	Round(card, 14)
+	local cardStroke = Stroke(card, THEME.SilverBorder, 1, 0.6)
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, -66, 1, 0)
+	label.Position = UDim2.new(0, 12, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.TextColor3 = THEME.SilverBright
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 12
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.ZIndex = 18
+	label.Parent = card
+
+	local track = Instance.new("TextButton")
+	track.Size = UDim2.new(0, 44, 0, 22)
+	track.Position = UDim2.new(1, -54, 0.5, -11)
+	track.BackgroundColor3 = THEME.OffSlate
+	track.Text = ""
+	track.AutoButtonColor = false
+	track.ZIndex = 18
+	track.Parent = card
+	Round(track, 11)
+	local trackStroke = Stroke(track, THEME.SilverMid, 1, 0.5)
+
+	local knob = Instance.new("Frame")
+	knob.Size = UDim2.new(0, 16, 0, 16)
+	knob.Position = UDim2.new(0, 3, 0.5, -8)
+	knob.BackgroundColor3 = THEME.SilverBright
+	knob.ZIndex = 19
+	knob.Parent = track
+	Round(knob, 8)
+
+	local active = false
+
+	local function SetVisual(state)
+		active = state
+		if active then
+			TweenService:Create(track, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
+				BackgroundColor3 = THEME.IceBlue
+			}):Play()
+			TweenService:Create(knob, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+				Position = UDim2.new(1, -19, 0.5, -8),
+				BackgroundColor3 = THEME.VoidBlack
+			}):Play()
+			TweenService:Create(cardStroke, TweenInfo.new(0.2), {
+				Color = THEME.IceBlue,
+				Transparency = 0.25
+			}):Play()
+			trackStroke.Transparency = 0.1
+		else
+			TweenService:Create(track, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
+				BackgroundColor3 = THEME.OffSlate
+			}):Play()
+			TweenService:Create(knob, TweenInfo.new(0.22, Enum.EasingStyle.Quad), {
+				Position = UDim2.new(0, 3, 0.5, -8),
+				BackgroundColor3 = THEME.SilverBright
+			}):Play()
+			TweenService:Create(cardStroke, TweenInfo.new(0.2), {
+				Color = THEME.SilverBorder,
+				Transparency = 0.6
+			}):Play()
+			trackStroke.Transparency = 0.5
+		end
+	end
+
+	local function Toggle(forcedState)
+		local targetState = (forcedState ~= nil) and forcedState or (not active)
+		SetVisual(targetState)
+		if onChanged then
+			onChanged(active, SetVisual)
+		end
+	end
+
+	track.MouseButton1Click:Connect(function()
+		Toggle()
+	end)
+
+	return {
+		Frame = card,
+		Track = track,
+		SetVisual = SetVisual,
+		Toggle = Toggle,
+		IsActive = function() return active end
+	}
+end
+
+local function CreateNHYQAction(text, yPos, parent, widthScale)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(widthScale or 1, -6, 0, 36)
+	btn.Position = UDim2.new(0, 3, 0, yPos)
+	btn.BackgroundColor3 = THEME.PanelDark
+	btn.BackgroundTransparency = 0.25
+	btn.Text = text
+	btn.TextColor3 = THEME.SilverBright
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 12
+	btn.ZIndex = 17
+	btn.Parent = parent
+	Round(btn, 14)
+	local st = Stroke(btn, THEME.SilverBorder, 1.2, 0.45)
+
+	btn.MouseEnter:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = THEME.PanelHover}):Play()
+		st.Color = THEME.IceBlue
+	end)
+	btn.MouseLeave:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = THEME.PanelDark}):Play()
+		st.Color = THEME.SilverBorder
+	end)
+
+	return btn
+end
+
+local function AddMapHint(parentFrame)
+	if parentFrame:FindFirstChild("NHYQ_MapHint") then return end
+	local hint = Instance.new("TextLabel")
+	hint.Name = "NHYQ_MapHint"
+	hint.Size = UDim2.new(0, 72, 0, 18)
+	hint.Position = UDim2.new(1, -134, 0.5, -9)
+	hint.BackgroundColor3 = THEME.VoidBlack
+	hint.Text = "ماب القنبلة"
+	hint.TextColor3 = THEME.GoldAccent
+	hint.Font = Enum.Font.GothamBold
+	hint.TextSize = 10
+	hint.ZIndex = 19
+	hint.Parent = parentFrame
+	Round(hint, 9)
+end
+
+-- ============================================
+-- [ تبويب 1: NHYQ الرئيسية ]
+-- ============================================
+local HomeList = Instance.new("UIListLayout")
+HomeList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+HomeList.Padding = UDim.new(0, 10)
+HomeList.Parent = HomeContent
+
+local HomePad = Instance.new("UIPadding")
+HomePad.PaddingTop = UDim.new(0, 6)
+HomePad.Parent = HomeContent
+
+local HeroCard = Instance.new("Frame")
+HeroCard.Size = UDim2.new(1, -6, 0, 128)
+HeroCard.BackgroundColor3 = THEME.PanelDark
+HeroCard.BackgroundTransparency = 0.25
+HeroCard.ZIndex = 17
+HeroCard.Parent = HomeContent
+Round(HeroCard, 16)
+Stroke(HeroCard, THEME.SilverBorder, 1.3, 0.35)
+
+local AvatarImg = Instance.new("ImageLabel")
+AvatarImg.Size = UDim2.new(0, 66, 0, 66)
+AvatarImg.Position = UDim2.new(0, 12, 0.5, -33)
+AvatarImg.BackgroundColor3 = THEME.VoidBlack
+AvatarImg.Image = "rbxthumb://type=AvatarHeadShot&id=" .. Player.UserId .. "&w=150&h=150"
+AvatarImg.ZIndex = 18
+AvatarImg.Parent = HeroCard
+Round(AvatarImg, 33)
+Stroke(AvatarImg, THEME.IceBlue, 1.8, 0.2)
+
+local GreetLbl = Instance.new("TextLabel")
+GreetLbl.Size = UDim2.new(1, -94, 0, 24)
+GreetLbl.Position = UDim2.new(0, 88, 0, 18)
+GreetLbl.BackgroundTransparency = 1
+GreetLbl.Text = "NHYQ • @" .. Player.Name
+GreetLbl.TextColor3 = THEME.SilverBright
+GreetLbl.Font = Enum.Font.GothamBlack
+GreetLbl.TextSize = 14
+GreetLbl.TextXAlignment = Enum.TextXAlignment.Left
+GreetLbl.TextTruncate = Enum.TextTruncate.AtEnd
+GreetLbl.ZIndex = 18
+GreetLbl.Parent = HeroCard
+
+local AuthorLbl = Instance.new("TextLabel")
+AuthorLbl.Size = UDim2.new(1, -94, 0, 18)
+AuthorLbl.Position = UDim2.new(0, 88, 0, 44)
+AuthorLbl.BackgroundTransparency = 1
+AuthorLbl.Text = "By گلر"
+AuthorLbl.TextColor3 = THEME.GoldAccent
+AuthorLbl.Font = Enum.Font.GothamBold
+AuthorLbl.TextSize = 12
+AuthorLbl.TextXAlignment = Enum.TextXAlignment.Left
+AuthorLbl.ZIndex = 18
+AuthorLbl.Parent = HeroCard
+
+local KeyHintLbl = Instance.new("TextLabel")
+KeyHintLbl.Size = UDim2.new(1, -94, 0, 20)
+KeyHintLbl.Position = UDim2.new(0, 88, 0, 68)
+KeyHintLbl.BackgroundTransparency = 1
+KeyHintLbl.Text = "مفتاح الإخفاء/الإظهار: [ F ]"
+KeyHintLbl.TextColor3 = THEME.SilverMid
+KeyHintLbl.Font = Enum.Font.GothamBold
+KeyHintLbl.TextSize = 11
+KeyHintLbl.TextXAlignment = Enum.TextXAlignment.Left
+KeyHintLbl.ZIndex = 18
+KeyHintLbl.Parent = HeroCard
+
+local DevCard = Instance.new("Frame")
+DevCard.Size = UDim2.new(1, -6, 0, 110)
+DevCard.BackgroundColor3 = THEME.PanelDark
+DevCard.BackgroundTransparency = 0.25
+DevCard.ZIndex = 17
+DevCard.Parent = HomeContent
+Round(DevCard, 16)
+Stroke(DevCard, THEME.GoldAccent, 1.2, 0.4)
+
+local BrandArt = Instance.new("ImageLabel")
+BrandArt.Size = UDim2.new(0, 62, 0, 62)
+BrandArt.Position = UDim2.new(0, 12, 0.5, -31)
+BrandArt.BackgroundColor3 = THEME.VoidBlack
+BrandArt.Image = "rbxassetid://" .. NHYQ_TOGGLE_IMAGE_ID
+BrandArt.ScaleType = Enum.ScaleType.Crop
+BrandArt.ZIndex = 18
+BrandArt.Parent = DevCard
+Round(BrandArt, 16)
+Stroke(BrandArt, THEME.SilverBright, 1.4, 0.25)
+
+local DevTitle = Instance.new("TextLabel")
+DevTitle.Size = UDim2.new(1, -88, 0, 22)
+DevTitle.Position = UDim2.new(0, 84, 0, 18)
+DevTitle.BackgroundTransparency = 1
+DevTitle.Text = "NHYQ SYSTEM"
+DevTitle.TextColor3 = THEME.SilverBright
+DevTitle.Font = Enum.Font.GothamBlack
+DevTitle.TextSize = 14
+DevTitle.TextXAlignment = Enum.TextXAlignment.Left
+DevTitle.ZIndex = 18
+DevTitle.Parent = DevCard
+
+local CopyAuthorBtn = Instance.new("TextButton")
+CopyAuthorBtn.Size = UDim2.new(0, 130, 0, 28)
+CopyAuthorBtn.Position = UDim2.new(0, 84, 0, 52)
+CopyAuthorBtn.BackgroundColor3 = THEME.VoidBlack
+CopyAuthorBtn.BackgroundTransparency = 0.2
+CopyAuthorBtn.Text = "نسخ By گلر"
+CopyAuthorBtn.TextColor3 = THEME.IceBlue
+CopyAuthorBtn.Font = Enum.Font.GothamBold
+CopyAuthorBtn.TextSize = 11
+CopyAuthorBtn.ZIndex = 18
+CopyAuthorBtn.Parent = DevCard
+Round(CopyAuthorBtn, 14)
+Stroke(CopyAuthorBtn, THEME.IceBlue, 1, 0.4)
+CopyAuthorBtn.MouseButton1Click:Connect(function()
+	pcall(function() setclipboard("By گلر") end)
+	NotifyNHYQ("NHYQ", "تم نسخ By گلر")
+end)
+
+-- ============================================
+-- [ تبويب 2: NHYQ الاستهداف ]
+-- ============================================
+local TargetBox = Instance.new("Frame")
+TargetBox.Size = UDim2.new(1, -6, 0, 152)
+TargetBox.Position = UDim2.new(0, 3, 0, 4)
+TargetBox.BackgroundColor3 = THEME.PanelDark
+TargetBox.BackgroundTransparency = 0.25
+TargetBox.ZIndex = 17
+TargetBox.Parent = MainContent
+Round(TargetBox, 16)
+Stroke(TargetBox, THEME.SilverBorder, 1.2, 0.45)
+
+local PlayerImage = Instance.new("ImageLabel")
+PlayerImage.Size = UDim2.new(0, 64, 0, 64)
+PlayerImage.Position = UDim2.new(0, 10, 0, 10)
+PlayerImage.BackgroundColor3 = THEME.VoidBlack
+PlayerImage.ZIndex = 18
+PlayerImage.Parent = TargetBox
+Round(PlayerImage, 16)
+Stroke(PlayerImage, THEME.SilverBright, 1.3, 0.25)
+
+local TargetNameLabel = Instance.new("TextLabel")
+TargetNameLabel.Size = UDim2.new(1, -86, 0, 20)
+TargetNameLabel.Position = UDim2.new(0, 82, 0, 10)
+TargetNameLabel.BackgroundTransparency = 1
+TargetNameLabel.Text = "NHYQ • ---"
+TargetNameLabel.TextColor3 = THEME.SilverBright
+TargetNameLabel.Font = Enum.Font.GothamBold
+TargetNameLabel.TextSize = 12
+TargetNameLabel.TextXAlignment = Enum.TextXAlignment.Left
+TargetNameLabel.ZIndex = 18
+TargetNameLabel.Parent = TargetBox
+
+local TargetDateLabel = Instance.new("TextLabel")
+TargetDateLabel.Size = UDim2.new(1, -86, 0, 16)
+TargetDateLabel.Position = UDim2.new(0, 82, 0, 30)
+TargetDateLabel.BackgroundTransparency = 1
+TargetDateLabel.Text = "الانضمام: -- / -- / --"
+TargetDateLabel.TextColor3 = THEME.SilverMid
+TargetDateLabel.Font = Enum.Font.Gotham
+TargetDateLabel.TextSize = 11
+TargetDateLabel.TextXAlignment = Enum.TextXAlignment.Left
+TargetDateLabel.ZIndex = 18
+TargetDateLabel.Parent = TargetBox
+
+local TargetTimeLabel = Instance.new("TextLabel")
+TargetTimeLabel.Size = UDim2.new(1, -86, 0, 16)
+TargetTimeLabel.Position = UDim2.new(0, 82, 0, 46)
+TargetTimeLabel.BackgroundTransparency = 1
+TargetTimeLabel.Text = "مدة التواجد: --"
+TargetTimeLabel.TextColor3 = THEME.SilverMid
+TargetTimeLabel.Font = Enum.Font.Gotham
+TargetTimeLabel.TextSize = 11
+TargetTimeLabel.TextXAlignment = Enum.TextXAlignment.Left
+TargetTimeLabel.ZIndex = 18
+TargetTimeLabel.Parent = TargetBox
+
+local TargetJoinsLabel = Instance.new("TextLabel")
+TargetJoinsLabel.Size = UDim2.new(1, -86, 0, 16)
+TargetJoinsLabel.Position = UDim2.new(0, 82, 0, 62)
+TargetJoinsLabel.BackgroundTransparency = 1
+TargetJoinsLabel.Text = "دخول/خروج: 0/0"
+TargetJoinsLabel.TextColor3 = THEME.SilverMid
+TargetJoinsLabel.Font = Enum.Font.Gotham
+TargetJoinsLabel.TextSize = 11
+TargetJoinsLabel.TextXAlignment = Enum.TextXAlignment.Left
+TargetJoinsLabel.ZIndex = 18
+TargetJoinsLabel.Parent = TargetBox
+
+local TargetInput = Instance.new("TextBox")
+TargetInput.Size = UDim2.new(1, -56, 0, 30)
+TargetInput.Position = UDim2.new(0, 10, 0, 108)
+TargetInput.BackgroundColor3 = THEME.VoidBlack
+TargetInput.BackgroundTransparency = 0.25
+TargetInput.PlaceholderText = "اكتب اسم اللاعب..."
+TargetInput.PlaceholderColor3 = THEME.SilverMid
+TargetInput.Text = ""
+TargetInput.TextColor3 = THEME.SilverBright
+TargetInput.Font = Enum.Font.GothamBold
+TargetInput.TextSize = 12
+TargetInput.ZIndex = 18
+TargetInput.Parent = TargetBox
+Round(TargetInput, 12)
+Stroke(TargetInput, THEME.SilverBorder, 1, 0.5)
+
+local SelectTargetBtn = Instance.new("TextButton")
+SelectTargetBtn.Size = UDim2.new(0, 36, 0, 30)
+SelectTargetBtn.Position = UDim2.new(1, -42, 0, 108)
+SelectTargetBtn.BackgroundColor3 = THEME.VoidBlack
+SelectTargetBtn.BackgroundTransparency = 0.25
+SelectTargetBtn.Text = "👆🏻"
+SelectTargetBtn.TextColor3 = THEME.SilverBright
+SelectTargetBtn.Font = Enum.Font.GothamBold
+SelectTargetBtn.TextSize = 14
+SelectTargetBtn.ZIndex = 18
+SelectTargetBtn.Parent = TargetBox
+Round(SelectTargetBtn, 12)
+Stroke(SelectTargetBtn, THEME.IceBlue, 1, 0.4)
+
+local targetJoinCount = 0
+local targetLeaveCount = 0
+local targetJoinTime = 0
+local TargetToggles = {}
+local SpectateToggle = nil
+
+local function StopSpectate()
+	_G.NHYQ_Spectate = false
+	if SpectateToggle then
+		SpectateToggle.SetVisual(false)
+	end
+	SyncCameraSubject()
+end
+
+local function UpdateTargetInfo(p)
+	if not p or not p:IsA("Player") then return end
+	CurrentTarget = p
+	_G.LastTargetName = p.Name
+	PlayerImage.Image = "rbxthumb://type=AvatarHeadShot&id=" .. p.UserId .. "&w=150&h=150"
+	TargetNameLabel.Text = p.DisplayName .. " (@" .. p.Name .. ")"
+	local d = os.date("!*t", os.time() - (p.AccountAge * 86400))
+	TargetDateLabel.Text = string.format("الانضمام: %02d / %02d / %04d", d.day, d.month, d.year)
+	targetJoinTime = os.time()
+	targetJoinCount = 0
+	targetLeaveCount = 0
+	TargetJoinsLabel.Text = "دخول/خروج: 0/0"
+	if _G.NHYQ_Spectate then
+		SyncCameraSubject()
+	end
+end
+
+task.spawn(function()
+	while task.wait(1) do
+		if CurrentTarget and targetJoinTime > 0 then
+			local elapsed = os.time() - targetJoinTime
+			local h = math.floor(elapsed / 3600)
+			local m = math.floor((elapsed % 3600) / 60)
+			local s = elapsed % 60
+			TargetTimeLabel.Text = string.format("مدة التواجد: %02d:%02d:%02d", h, m, s)
+		end
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(p)
+	if CurrentTarget and p.UserId == CurrentTarget.UserId then
+		targetLeaveCount += 1
+		TargetJoinsLabel.Text = "دخول/خروج: " .. targetJoinCount .. "/" .. targetLeaveCount
+		CurrentTarget = nil
+		PlayerImage.Image = ""
+		TargetNameLabel.Text = "NHYQ • ---"
+		TargetDateLabel.Text = "الانضمام: -- / -- / --"
+		TargetTimeLabel.Text = "مدة التواجد: --"
+		if _G.NHYQ_Spectate then
+			StopSpectate()
+		end
+	end
+end)
+
+Players.PlayerAdded:Connect(function(p)
+	if _G.LastTargetName ~= "" and (p.Name == _G.LastTargetName or p.DisplayName == _G.LastTargetName) then
+		UpdateTargetInfo(p)
+		targetJoinCount += 1
+		TargetJoinsLabel.Text = "دخول/خروج: " .. targetJoinCount .. "/" .. targetLeaveCount
+	end
+end)
+
+SelectTargetBtn.MouseButton1Click:Connect(function()
+	local Tool = Instance.new("Tool")
+	Tool.Name = "NHYQ • تحديد"
+	Tool.RequiresHandle = false
+	Tool.Parent = Player.Backpack
+	NotifyNHYQ("NHYQ", "أشر أو المس اللاعب بأداة التحديد")
+	local runCon
+	Tool.Equipped:Connect(function()
+		runCon = RunService.RenderStepped:Connect(function()
+			local target = Mouse.Target
+			if target and target.Parent and target.Parent:FindFirstChild("Humanoid") then
+				local p = Players:GetPlayerFromCharacter(target.Parent)
+				if p and p ~= CurrentTarget then
+					UpdateTargetInfo(p)
+				end
+			end
+		end)
+	end)
+	Tool.Unequipped:Connect(function()
+		if runCon then runCon:Disconnect() end
+	end)
+end)
+
+-- زر مشاهدة اللاعب المحدد (مستقل ولا يتأثر بالاختفاء)
+SpectateToggle = CreateNHYQToggle("مشاهدة • NHYQ", 164, MainContent, function(state, setVisualFn)
+	if state then
+		if not CurrentTarget or CurrentTarget == Player then
+			_G.NHYQ_Spectate = false
+			setVisualFn(false)
+			NotifyNHYQ("NHYQ", "اكتب اسم اللاعب المراد مشاهدته أولاً")
+			return
+		end
+		_G.NHYQ_Spectate = true
+		NotifyNHYQ("NHYQ", "جاري مشاهدة " .. CurrentTarget.Name)
+		task.spawn(function()
+			while _G.NHYQ_Spectate do
+				RunService.RenderStepped:Wait()
+				if not _G.NHYQ_Spectate then break end
+				if CurrentTarget and CurrentTarget.Character then
+					local tHum = CurrentTarget.Character:FindFirstChildOfClass("Humanoid")
+					if tHum and workspace.CurrentCamera.CameraSubject ~= tHum then
+						workspace.CurrentCamera.CameraSubject = tHum
+					end
+				end
+			end
+			SyncCameraSubject()
+		end)
+	else
+		_G.NHYQ_Spectate = false
+		SyncCameraSubject()
+	end
+end)
+
+local function RunTargetMode(modeType, setVisualFn)
+	if CurrentTarget and CurrentTarget == Player then
+		_G[modeType] = false
+		setVisualFn(false)
+		return
+	end
+
+	if modeType ~= "T1" and modeType ~= "T5" and modeType ~= "T7" and modeType ~= "T8" and not _G[modeType] then
+		for otherType, entry in pairs(TargetToggles) do
+			if otherType ~= "T1" and otherType ~= "T5" and otherType ~= "T7" and otherType ~= "T8" and otherType ~= modeType and _G[otherType] then
+				_G[otherType] = false
+				entry.SetVisual(false)
+				ReturnPlayerToSavedPos(otherType)
+			end
+		end
+	end
+
+	local wasActive = _G[modeType]
+	_G[modeType] = not _G[modeType]
+	setVisualFn(_G[modeType])
+
+	if wasActive and not _G[modeType] then
+		if modeType == "T7" then
+			bang2Running = false
+			if bang2Track then
+				bang2Track:Stop()
+				bang2Track = nil
+			end
+			if Player.Character and Player.Character:FindFirstChild("Animate") then
+				Player.Character.Animate.Disabled = false
+			end
+		end
+		ReturnPlayerToSavedPos(modeType)
+		return
+	end
+
+	if _G[modeType] and modeType ~= "T8" and modeType ~= "T5" then
+		local char = Player.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			ModeReturnPositions[modeType] = hrp.CFrame
+		end
+	end
+
+	if _G[modeType] and modeType == "T7" then
+		bang2Running = true
+		bang2Selected = CurrentTarget
+		local char = Player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			local animator = hum:FindFirstChildOfClass("Animator") or hum:WaitForChild("Animator")
+			local animateScript = char:FindFirstChild("Animate")
+			if animateScript then animateScript.Disabled = true end
+			for _, t in pairs(animator:GetPlayingAnimationTracks()) do
+				t:Stop(0.1)
+			end
+			local ok, objects = pcall(function()
+				return game:GetObjects("rbxassetid://" .. bang2AnimId)
+			end)
+			local animation
+			if ok and objects and objects[1] and objects[1]:IsA("Animation") then
+				animation = objects[1]
+			else
+				animation = Instance.new("Animation")
+				animation.AnimationId = "rbxassetid://" .. bang2AnimId
+			end
+			bang2Track = animator:LoadAnimation(animation)
+			bang2Track.Priority = Enum.AnimationPriority.Action4
+			bang2Track.Looped = true
+			bang2Track:Play()
+		end
+	end
+
+	if _G[modeType] and modeType == "T8" then
+		if CurrentTarget and CurrentTarget.Character then
+			local humanoid = CurrentTarget.Character:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				humanoid.Health = 0
+				NotifyNHYQ("NHYQ", "تم تنفيذ الإجراء على " .. CurrentTarget.Name)
+			end
+		end
+		_G[modeType] = false
+		setVisualFn(false)
+		return
+	end
+
+	task.spawn(function()
+		while _G[modeType] do
+			RunService.Heartbeat:Wait()
+			if modeType == "T7" then
+				if bang2Selected and bang2Selected.Character and Player.Character then
+					local tHead = bang2Selected.Character:FindFirstChild("Head")
+					local tHum = bang2Selected.Character:FindFirstChild("Humanoid")
+					local mH = Player.Character:FindFirstChild("HumanoidRootPart")
+					if tHead and tHum and mH then
+						local headOffset = (tHum.RigType == Enum.HumanoidRigType.R15) and 0.5 or 0.3
+						mH.CFrame = tHead.CFrame * CFrame.new(0, headOffset, -1) * CFrame.Angles(0, math.pi, 0)
+						mH.AssemblyLinearVelocity = Vector3.zero
+						mH.AssemblyAngularVelocity = Vector3.zero
+					end
+				end
+			elseif CurrentTarget and CurrentTarget.Character and Player.Character then
+				local tH = CurrentTarget.Character:FindFirstChild("HumanoidRootPart")
+				local mH = Player.Character:FindFirstChild("HumanoidRootPart")
+				local mHum = Player.Character:FindFirstChildOfClass("Humanoid")
+				if tH and mH and mHum then
+					if modeType == "T1" then
+						local tool = Player.Character:FindFirstChildOfClass("Tool")
+						if tool then
+							workspace.CurrentCamera.CameraSubject = CurrentTarget.Character:FindFirstChild("Humanoid")
+							local dist = 10 + (math.sin(tick() * 40) * 11)
+							mH.AssemblyLinearVelocity = Vector3.zero
+							mH.AssemblyAngularVelocity = Vector3.zero
+							mH.CFrame = tH.CFrame * CFrame.new(0, 1.5, dist)
+						else
+							SyncCameraSubject()
+						end
+					elseif modeType == "T2" then
+						for _, anim in pairs(mHum:GetPlayingAnimationTracks()) do anim:Stop() end
+						local off = math.sin(tick() * 50) * 0.6
+						mH.AssemblyLinearVelocity = Vector3.zero
+						mH.AssemblyAngularVelocity = Vector3.zero
+						mH.CFrame = tH.CFrame * CFrame.new(0, 0, 0.7 + off)
+					elseif modeType == "T3" then
+						mHum.Sit = true
+						local off = math.sin(tick() * 20) * 0.4
+						mH.AssemblyLinearVelocity = Vector3.zero
+						mH.AssemblyAngularVelocity = Vector3.zero
+						mH.CFrame = tH.CFrame * CFrame.new(0, -0.6, off) * CFrame.Angles(math.rad(-45), 0, 0)
+					elseif modeType == "T4" then
+						mHum.Sit = true
+						local off = math.sin(tick() * 45) * 0.65
+						mH.AssemblyLinearVelocity = Vector3.zero
+						mH.AssemblyAngularVelocity = Vector3.zero
+						mH.CFrame = tH.CFrame * CFrame.new(0, 1.85, -1.15 + off) * CFrame.Angles(0, math.rad(180), 0)
+					elseif modeType == "T6" then
+						mHum.PlatformStand = true
+						local rotation = (tick() * 1000000) % 360
+						local upDown = math.sin(tick() * 50) * 2
+						mH.CFrame = tH.CFrame * CFrame.new(0, upDown, 1.5) * CFrame.Angles(math.rad(90), math.rad(rotation), 0)
+						mH.AssemblyLinearVelocity = Vector3.new(0, 1000, 0)
+					elseif modeType == "T5" then
+						mH.CFrame = CFrame.new(mH.Position, Vector3.new(tH.Position.X, mH.Position.Y, tH.Position.Z))
+					end
+				end
+			else
+				break
+			end
+		end
+		ReturnPlayerToSavedPos(modeType)
+		if modeType ~= "T5" then
+			SyncCameraSubject()
+		end
+	end)
+end
+
+local t6 = CreateNHYQToggle("فلنق • NHYQ", 212, MainContent, function(_, sv) RunTargetMode("T6", sv) end)
+local t4 = CreateNHYQToggle("يمص • NHYQ", 260, MainContent, function(_, sv) RunTargetMode("T4", sv) end)
+local t3 = CreateNHYQToggle("بانق عكسي • NHYQ", 308, MainContent, function(_, sv) RunTargetMode("T3", sv) end)
+local t2 = CreateNHYQToggle("بانق • NHYQ", 356, MainContent, function(_, sv) RunTargetMode("T2", sv) end)
+local t7 = CreateNHYQToggle("بانق 2 • NHYQ", 404, MainContent, function(_, sv) RunTargetMode("T7", sv) end)
+local t8 = CreateNHYQToggle("فتك • NHYQ", 452, MainContent, function(_, sv) RunTargetMode("T8", sv) end)
+
+local TP_Btn = CreateNHYQAction("تنقل إلى الهدف • NHYQ", 500, MainContent, 1)
+TP_Btn.MouseButton1Click:Connect(function()
+	if CurrentTarget and CurrentTarget.Character and CurrentTarget.Character:FindFirstChild("HumanoidRootPart") and Player.Character and Player.Character:FindFirstChild("HumanoidRootPart") then
+		Player.Character.HumanoidRootPart.CFrame = CurrentTarget.Character.HumanoidRootPart.CFrame
+	else
+		NotifyNHYQ("NHYQ", "حدد لاعباً أولاً")
+	end
+end)
+
+local t1 = CreateNHYQToggle("إعطاء القنبلة • NHYQ", 542, MainContent, function(_, sv) RunTargetMode("T1", sv) end)
+local t5 = CreateNHYQToggle("التركيز عليه • NHYQ", 590, MainContent, function(_, sv) RunTargetMode("T5", sv) end)
+
+TargetToggles.T6 = t6
+TargetToggles.T4 = t4
+TargetToggles.T3 = t3
+TargetToggles.T2 = t2
+TargetToggles.T7 = t7
+TargetToggles.T8 = t8
+TargetToggles.T1 = t1
+TargetToggles.T5 = t5
+
+if BombSupportedMaps[game.PlaceId] then
+	AddMapHint(t1.Frame)
+	AddMapHint(t5.Frame)
+else
+	t1.Frame.Visible = false
+	t5.Frame.Visible = false
+end
+
+-- ============================================
+-- [ تبويب 3: NHYQ اللاعب ]
+-- ============================================
+local SpeedInput = Instance.new("TextBox")
+SpeedInput.Size = UDim2.new(0.48, -6, 0, 32)
+SpeedInput.Position = UDim2.new(0, 3, 0, 4)
+SpeedInput.BackgroundColor3 = THEME.PanelDark
+SpeedInput.BackgroundTransparency = 0.25
+SpeedInput.PlaceholderText = "السرعة (16)"
+SpeedInput.PlaceholderColor3 = THEME.SilverMid
+SpeedInput.Text = ""
+SpeedInput.TextColor3 = THEME.SilverBright
+SpeedInput.Font = Enum.Font.GothamBold
+SpeedInput.TextSize = 11
+SpeedInput.ZIndex = 17
+SpeedInput.Parent = PlayerContent
+Round(SpeedInput, 12)
+Stroke(SpeedInput, THEME.SilverBorder, 1, 0.5)
+
+local JumpInput = Instance.new("TextBox")
+JumpInput.Size = UDim2.new(0.48, -6, 0, 32)
+JumpInput.Position = UDim2.new(0.52, 3, 0, 4)
+JumpInput.BackgroundColor3 = THEME.PanelDark
+JumpInput.BackgroundTransparency = 0.25
+JumpInput.PlaceholderText = "القفزة (50)"
+JumpInput.PlaceholderColor3 = THEME.SilverMid
+JumpInput.Text = ""
+JumpInput.TextColor3 = THEME.SilverBright
+JumpInput.Font = Enum.Font.GothamBold
+JumpInput.TextSize = 11
+JumpInput.ZIndex = 17
+JumpInput.Parent = PlayerContent
+Round(JumpInput, 12)
+Stroke(JumpInput, THEME.SilverBorder, 1, 0.5)
+
+local SpeedUpdateBtn = CreateNHYQAction("تطبيق السرعة • NHYQ", 42, PlayerContent, 0.48)
+SpeedUpdateBtn.MouseButton1Click:Connect(function()
+	_G.CustomSpeed = tonumber(SpeedInput.Text) or 16
+	NotifyNHYQ("NHYQ", "السرعة الآن: " .. tostring(_G.CustomSpeed))
+end)
+
+local JumpUpdateBtn = CreateNHYQAction("تطبيق القفزة • NHYQ", 42, PlayerContent, 0.48)
+JumpUpdateBtn.Position = UDim2.new(0.52, 3, 0, 42)
+JumpUpdateBtn.MouseButton1Click:Connect(function()
+	_G.CustomJump = tonumber(JumpInput.Text) or 50
+	NotifyNHYQ("NHYQ", "القفزة الآن: " .. tostring(_G.CustomJump))
+end)
+
+CreateNHYQToggle("اختراق الجدران • NHYQ", 86, PlayerContent, function(state)
+	_G.Noclip = state
+end)
+
+CreateNHYQToggle("قفز لا نهائي • NHYQ", 134, PlayerContent, function(state)
+	_G.InfJump = state
+end)
+
+-- زر هيدلس فعلي
+CreateNHYQToggle("هيدلس فعلي • NHYQ", 182, PlayerContent, function(state)
+	_G.NHYQ_RealHeadless = state
+	ApplyRealHeadlessToCharacter(Player.Character, state)
+	if state then
+		NotifyNHYQ("NHYQ", "تم تفعيل الهيدلس الفعلي")
+	else
+		NotifyNHYQ("NHYQ", "تم إيقاف الهيدلس الفعلي")
+	end
+end)
+
+-- زر اختفاء بدون التأثير على المشاهدة أو الهيدلس
+local ActiveGhost = nil
+CreateNHYQToggle("اختفاء • NHYQ", 230, PlayerContent, function(state)
+	_G.GhostMode = state
+	local char = Player.Character
+	if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+	local hrp = char.HumanoidRootPart
+
+	if state then
+		char.Archivable = true
+		ActiveGhost = char:Clone()
+		char.Archivable = false
+		ActiveGhost.Name = "NHYQ_Ghost_Body"
+		ActiveGhost.Parent = workspace
+
+		if _G.NHYQ_RealHeadless then
+			ApplyRealHeadlessToCharacter(ActiveGhost, true)
+		end
+
+		for _, part in pairs(ActiveGhost:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.Transparency = (part.Name == "Head" and _G.NHYQ_RealHeadless) and 1 or 0.5
+				part.CanCollide = false
+			elseif part:IsA("Decal") or part:IsA("Texture") then
+				part.Transparency = _G.NHYQ_RealHeadless and 1 or 0.5
+			end
+		end
+
+		local gHum = ActiveGhost:FindFirstChildOfClass("Humanoid")
+		local gHrp = ActiveGhost:FindFirstChild("HumanoidRootPart")
+		if gHum and gHrp then
+			for _, anim in pairs(gHum:GetPlayingAnimationTracks()) do anim:Stop() end
+			gHum.WalkSpeed = 23
+			hrp.CFrame = CFrame.new(0, 9999, 0)
+
+			task.spawn(function()
+				while _G.GhostMode do
+					RunService.RenderStepped:Wait()
+					if ActiveGhost and gHum and char:FindFirstChild("Humanoid") then
+						local realHum = char.Humanoid
+						gHum:Move(realHum.MoveDirection, false)
+						if not _G.NHYQ_Spectate then
+							workspace.CurrentCamera.CameraSubject = gHum
+						end
+						hrp.CFrame = gHrp.CFrame * CFrame.new(0, 9999, 0)
+						for _, anim in pairs(gHum:GetPlayingAnimationTracks()) do anim:Stop() end
+					else
+						break
+					end
+				end
+
+				if ActiveGhost and ActiveGhost:FindFirstChild("HumanoidRootPart") then
+					local finalPos = ActiveGhost.HumanoidRootPart.CFrame
+					ActiveGhost:Destroy()
+					ActiveGhost = nil
+					hrp.AssemblyLinearVelocity = Vector3.zero
+					hrp.AssemblyAngularVelocity = Vector3.zero
+					hrp.CFrame = finalPos
+					SyncCameraSubject()
+				end
+			end)
+		end
+	else
+		SyncCameraSubject()
+	end
+end)
+
+UserInputService.JumpRequest:Connect(function()
+	if _G.GhostMode and ActiveGhost then
+		local gHum = ActiveGhost:FindFirstChildOfClass("Humanoid")
+		if gHum then gHum.Jump = true end
+	elseif _G.InfJump and Player.Character then
+		local hum = Player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then hum:ChangeState("Jumping") end
+	end
+end)
+
+-- ============================================
+-- [ تبويب 4: NHYQ أدوات ]
+-- ============================================
+CreateNHYQToggle("سبام الشات • NHYQ", 4, OtherContent, function(state)
+	_G.BSpam = state
+	if state then
+		task.spawn(function()
+			while _G.BSpam do
+				task.wait(0.6)
+				if not _G.BSpam then break end
+				local msg = "NHYQ • By گلر"
+				pcall(function()
+					if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+						local channel = TextChatService.TextChannels:FindFirstChild("RBXGeneral")
+						if channel then channel:SendAsync(msg) end
+					else
+						ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents"):FindFirstChild("SayMessageRequest"):FireServer(msg, "All")
+					end
+				end)
+			end
+		end)
+	end
+end)
+
+local RejoinBtn = CreateNHYQAction("إعادة دخول • NHYQ", 52, OtherContent, 1)
+RejoinBtn.MouseButton1Click:Connect(function()
+	TeleportService:Teleport(game.PlaceId)
+end)
+
+local HopBtn = CreateNHYQAction("تغيير السيرفر • NHYQ", 94, OtherContent, 1)
+HopBtn.MouseButton1Click:Connect(function()
+	local ok, Servers = pcall(function()
+		return HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"))
+	end)
+	if ok and Servers and Servers.data then
+		for _, s in pairs(Servers.data) do
+			if s.playing < s.maxPlayers and s.id ~= game.JobId then
+				TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, Player)
+				break
+			end
+		end
+	end
+end)
+
+-- زر تخفيف اللاق الفعلي
+local function ApplyRealFPSBoost()
+	if _G.NHYQ_LagReduced then
+		NotifyNHYQ("NHYQ", "تحسين الأداء مفعّل بالفعل")
+		return
+	end
+	_G.NHYQ_LagReduced = true
+
+	pcall(function()
+		settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+	end)
+
+	pcall(function()
+		Lighting.GlobalShadows = false
+		Lighting.FogEnd = 9e9
+		Lighting.Brightness = 1
+		for _, v in pairs(Lighting:GetChildren()) do
+			if v:IsA("PostEffect") or v:IsA("Atmosphere") or v:IsA("Sky") then
+				v:Destroy()
+			end
+		end
+	end)
+
+	pcall(function()
+		if workspace:FindFirstChildOfClass("Terrain") then
+			local terrain = workspace:FindFirstChildOfClass("Terrain")
+			terrain.WaterWaveSize = 0
+			terrain.WaterWaveSpeed = 0
+			terrain.WaterReflectance = 0
+			terrain.WaterTransparency = 1
+		end
+	end)
+
+	task.spawn(function()
+		for _, obj in pairs(workspace:GetDescendants()) do
+			pcall(function()
+				if obj:IsA("BasePart") and not obj.Parent:FindFirstChildOfClass("Humanoid") then
+					obj.Material = Enum.Material.SmoothPlastic
+					obj.Reflectance = 0
+					obj.CastShadow = false
+				elseif obj:IsA("Decal") or obj:IsA("Texture") then
+					obj:Destroy()
+				elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
+					obj.Enabled = false
+				elseif obj:IsA("Explosion") then
+					obj.BlastPressure = 1
+				end
+			end)
+		end
+	end)
+
+	NotifyNHYQ("NHYQ", "تم تخفيف اللاق ورفع الفريمات فعلياً")
+end
+
+local FPSBoostBtn = CreateNHYQAction("تخفيف اللاق • NHYQ", 136, OtherContent, 1)
+FPSBoostBtn.MouseButton1Click:Connect(ApplyRealFPSBoost)
+
+-- ============================================
+-- [ البحث والحلقات المستمرة ]
+-- ============================================
+TargetInput:GetPropertyChangedSignal("Text"):Connect(function()
+	local query = TargetInput.Text:lower()
+	if query ~= "" then
+		for _, p in pairs(Players:GetPlayers()) do
+			if p.Name:lower():find(query, 1, true) or p.DisplayName:lower():find(query, 1, true) then
+				UpdateTargetInfo(p)
+				break
+			end
+		end
+	end
+end)
+
+RunService.Heartbeat:Connect(function(delta)
+	pcall(function()
+		if not _G.GhostMode and Player.Character then
+			local hum = Player.Character:FindFirstChildOfClass("Humanoid")
+			local hrp = Player.Character:FindFirstChild("HumanoidRootPart")
+			if hum and hrp then
+				hum.UseJumpPower = true
+				hum.JumpPower = _G.CustomJump
+				if hum.MoveDirection.Magnitude > 0 then
+					local extraSpeed = _G.CustomSpeed - 16
+					if extraSpeed > 0 then
+						hrp.CFrame = hrp.CFrame + (hum.MoveDirection * (extraSpeed * delta))
+					end
+				end
+			end
+		end
+	end)
+end)
+
+RunService.Stepped:Connect(function()
+	if _G.Noclip and Player.Character then
+		for _, part in pairs(Player.Character:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+			end
+		end
+	end
+end)
+
+-- ============================================
+-- [ تبديل التبويبات ومفتاح الاختصار F ]
+-- ============================================
+local TabOrderKeys = {"Home", "Main", "Player", "Other"}
+local TabBtnRefs = {HomeTabBtn, MainTabBtn, PlayerTabBtn, OtherTabBtn}
+
+local function SelectTab(tabName)
+	for name, page in pairs(AllPages) do
+		page.Visible = (name == tabName)
+	end
+	for idx, key in ipairs(TabOrderKeys) do
+		local isSelected = (key == tabName)
+		local item = TabButtons[idx]
+		if item then
+			TweenService:Create(item.Button, TweenInfo.new(0.16), {
+				BackgroundColor3 = isSelected and THEME.PanelHover or THEME.VoidBlack,
+				TextColor3 = isSelected and THEME.IceBlue or THEME.SilverMid
+			}):Play()
+			item.Stroke.Color = isSelected and THEME.IceBlue or THEME.SilverBorder
+			item.Stroke.Transparency = isSelected and 0.2 or 0.75
+		end
+	end
+end
+
+for idx, btn in ipairs(TabBtnRefs) do
+	btn.MouseButton1Click:Connect(function()
+		SelectTab(TabOrderKeys[idx])
+	end)
+end
+SelectTab("Home")
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if not gameProcessed and input.KeyCode == Enum.KeyCode.F then
+		ToggleMainWindow()
+	end
+end)
+
+-- فتح الواجهة الجديدة مباشرة عند التشغيل أو إعادة التشغيل
+task.defer(function()
+	ToggleMainWindow(true)
+end)
+
+NotifyNHYQ("NHYQ", "تم فتح واجهة NHYQ الجديدة • By گلر")
