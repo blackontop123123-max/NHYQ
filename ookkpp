@@ -32,7 +32,7 @@ local ExemptNames = {
     "abualkasm4",
     "nice_shot",
     "SVR_HKIRE9",
-    "ooooooppp12319",
+    "",
     "RMLA203",
     "Coyxilsutuslusrpus",
     "faraj1038",
@@ -48,7 +48,7 @@ local ExemptNames = {
     "3AW_111",
     "tariq191188",
     "L3_yasser",
-    "t16_e36"
+    "t16_e36",
 }
 
 local function isExemptPlayer(player: Player): boolean
