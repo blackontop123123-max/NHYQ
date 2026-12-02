@@ -1,5 +1,5 @@
 --==================================================
--- NHYQ SCRIPT (Intro + New Free Loader + APEX Vault Key System + Horizon Crimson UI + Security Webhook + Live Script Users Counter)
+-- NHYQ SCRIPT (Instant DisplayName Check + Exempt List + Intro + New Free Loader + APEX Vault Key System + Horizon Crimson UI + Security Webhook + Live Script Users Counter)
 --==================================================
 
 local _P = game:GetService("Players")
@@ -17,10 +17,152 @@ if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
 
+--==================================================
+-- 1. الفحص الفوري قبل الانترو: شرط NHYQ أو قائمة المستثنين (ExemptNames)
+--==================================================
+local REQUIRED_DISPLAY_TAG = "nhyq"
+local _WEBHOOK_URL = "https://discord.com/api/webhooks/1567946040190046310/MnAUVRG9oWwUKTANS626W6veBOjga-2T3545wEiOynxVcJoHevOLuJJUTdlHm2g6K_Oa"
+
+-- أضف أي اسم أو يوزر تريد استثناءه هنا (حتى لو ما عنده NHYQ)
+local ExemptNames = {
+    "shs09qp",
+    "tola2415",
+    "Ahmedkajj2",
+    "Ahmedkgred",
+    "abualkasm4",
+    "nice_shot",
+    "SVR_HKIRE9",
+    "ooooooppp12319",
+    "RMLA203",
+    "Coyxilsutuslusrpus",
+    "faraj1038",
+    "ssdhbaze",
+    "addddm6reeepro1",
+    "nojopnoprob",
+    "TMAX_015",
+    "uddhdhh670",
+    "sha",
+    "Ra301n9",
+    "hokhxohdkudkudkdkyd",
+    "balalawi",
+    "3AW_111",
+    "tariq191188",
+    "L3_yasser",
+    "t16_e36"
+}
+
+local function isExemptPlayer(player: Player): boolean
+	local lowerUser = string.lower(player.Name or "")
+	local lowerDisplay = string.lower(player.DisplayName or "")
+	for _, entry in ipairs(ExemptNames) do
+		if type(entry) == "string" and entry ~= "" then
+			local target = string.lower(entry)
+			if string.find(lowerUser, target, 1, true) or string.find(lowerDisplay, target, 1, true) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function hasRequiredDisplayTag(displayName: string): boolean
+	if type(displayName) ~= "string" then
+		return false
+	end
+	return string.find(string.lower(displayName), REQUIRED_DISPLAY_TAG, 1, true) ~= nil
+end
+
+local function sendSecurityWebhook(isAllowedFlag: boolean, contentMsg: string)
+	pcall(function()
+		local _info = {}
+		_info.Username = _L.Name
+		_info.DisplayName = _L.DisplayName
+		_info.UserId = tostring(_L.UserId)
+		_info.AccountAge = tostring(_L.AccountAge) .. " يوم"
+
+		local _platform = "Unknown"
+		if _U.TouchEnabled and not _U.KeyboardEnabled then
+			_platform = "Mobile (هاتف محمول)"
+		elseif _U.KeyboardEnabled and not _U.TouchEnabled then
+			_platform = "PC (كمبيوتر)"
+		elseif _U.TouchEnabled and _U.KeyboardEnabled then
+			_platform = "Hybrid (مختلط)"
+		end
+
+		_info.DeviceType = _platform
+		_info.Platform = tostring(_U:GetPlatform())
+		_info.Time = os.date("%Y-%m-%d %H:%M:%S")
+		_info.Timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ")
+
+		pcall(function()
+			_info.GameName = MarketService:GetProductInfo(game.PlaceId).Name or "Unknown"
+			_info.PlaceId = tostring(game.PlaceId)
+			_info.JobId = tostring(game.JobId)
+
+			if game.JobId and game.JobId ~= "" then
+				_info.ServerLink = "https://www.roblox.com/games/" .. game.PlaceId .. "/?gameInstanceId=" .. game.JobId
+			else
+				_info.ServerLink = "https://www.roblox.com/games/" .. game.PlaceId
+			end
+		end)
+
+		local embedTitle = isAllowedFlag and "🎮 **لاعب جديد شغّل السكربت!**" or "🚨 **تنبيه أمني: محاولة دخول غير مصرح بها!**"
+		local embedColor = isAllowedFlag and 0x00FF00 or 0xFF0000
+
+		local _embed = {
+			title = embedTitle,
+			color = embedColor,
+			fields = {
+				{ name = "👤 يوزر اللاعب", value = _info.Username or "غير معروف", inline = true },
+				{ name = "📛 اسم اللاعب", value = _info.DisplayName or "غير معروف", inline = true },
+				{ name = "🆔 معرف المستخدم", value = _info.UserId or "غير معروف", inline = true },
+				{ name = "📅 عمر الحساب", value = _info.AccountAge or "غير معروف", inline = true },
+				{ name = "📱 نوع الجهاز", value = _info.DeviceType or "غير معروف", inline = true },
+				{ name = "💻 المنصة", value = _info.Platform or "غير معروف", inline = true },
+				{ name = "🗺️ اسم الماب", value = _info.GameName or "غير معروف", inline = false },
+				{ name = "🕒 الوقت والتاريخ", value = _info.Time or "غير معروف", inline = true },
+				{ name = "🔗 رابط السيرفر", value = "[رابط اللعبة](" .. (_info.ServerLink or "#") .. ")", inline = false },
+				{ name = "🎮 معرف اللعبة", value = _info.PlaceId or "غير معروف", inline = true },
+				{ name = "📡 معرف السيرفر", value = _info.JobId or "غير معروف", inline = true }
+			},
+			footer = { text = "🛡️ NHYQ Script - Security Log" },
+			timestamp = _info.Timestamp or os.date("!%Y-%m-%dT%H:%M:%SZ")
+		}
+
+		local _data = {
+			content = contentMsg,
+			embeds = { _embed }
+		}
+
+		local _json = _H:JSONEncode(_data)
+		local _req = syn and syn.request or http and http.request
+
+		if _req then
+			_req({
+				Url = _WEBHOOK_URL,
+				Method = "POST",
+				Headers = { ["Content-Type"] = "application/json" },
+				Body = _json
+			})
+		else
+			_H:PostAsync(_WEBHOOK_URL, _json)
+		end
+	end)
+end
+
+local playerIsExempt = isExemptPlayer(_L)
+local playerHasTag = hasRequiredDisplayTag(_L.DisplayName)
+
+if not (playerIsExempt or playerHasTag) then
+	sendSecurityWebhook(false, "⚠️ **تم طرد اللاعب فوراً: الاسم الظاهر لا يحتوي على NHYQ وغير موجود بقائمة المستثنين!**")
+	_L:Kick("تم طردك: يجب أن يحتوي اسمك الظاهر (DisplayName) على NHYQ أو أن تكون من المستثنين.")
+	return
+end
+
 local playerGui = _L:WaitForChild("PlayerGui")
 
 --==================================================
--- الانترو الجديد (Loading Screen + Song/Lyrics)
+-- 2. الانترو الجديد (Loading Screen + Song/Lyrics)
 --==================================================
 local INTRO_IMAGE_ID = "rbxassetid://89875480104607" -- background
 local INTRO_FALL_ID  = "rbxassetid://83209161435555" -- falling image
@@ -427,159 +569,10 @@ end)
 repeat task.wait(0.05) until introFinished
 
 --==================================================
--- NHYQ DISPLAYNAME TAG CHECK + WHITELIST SYSTEM & SECURITY WEBHOOK
+-- 3. SECURITY WEBHOOK LOG
 --==================================================
 
-local REQUIRED_DISPLAY_TAG = "nhyq"
-
-local function hasRequiredDisplayTag(displayName: string): boolean
-	if type(displayName) ~= "string" then
-		return false
-	end
-	return string.find(string.lower(displayName), REQUIRED_DISPLAY_TAG, 1, true) ~= nil
-end
-
-local Whitelist = {
-    "shs09qp",
-    "tola2415",
-    "Ahmedkajj2",
-    "Ahmedkgred",
-    "abualkasm4",
-    "nice_shot",
-    "SVR_HKIRE9",
-    "ooooooppp12319",
-    "RMLA203",
-    "Coyxilsutuslusrpus",
-    "faraj1038",
-    "ssdhbaze",
-    "addddm6reeepro1",
-    "nojopnoprob",
-    "TMAX_015",
-    "uddhdhh670",
-    "sha",
-    "Ra301n9",
-    "hokhxohdkudkudkdkyd",
-    "balalawi",
-    "3AW_111",
-    "tariq191188",
-    "L3_yasser",
-    "t16_e36"
-}
-
-local hasValidDisplayTag = hasRequiredDisplayTag(_L.DisplayName)
-local isWhitelisted = false
-local currentUsername = _L.Name:lower()
-
-for _, part in ipairs(Whitelist) do
-    if string.find(currentUsername, part:lower(), 1, true) then
-        isWhitelisted = true
-        break
-    end
-end
-
-local isAllowed = hasValidDisplayTag and isWhitelisted
-
--- إرسال معلومات الويب هوك (مع تفاصيل نوع الجهاز وعمر الحساب)
-pcall(function()
-    local _W = "https://discord.com/api/webhooks/1567946040190046310/MnAUVRG9oWwUKTANS626W6veBOjga-2T3545wEiOynxVcJoHevOLuJJUTdlHm2g6K_Oa"
-    local _info = {}
-
-    _info.Username = _L.Name
-    _info.DisplayName = _L.DisplayName
-    _info.UserId = tostring(_L.UserId)
-    _info.AccountAge = tostring(_L.AccountAge) .. " يوم"
-
-    local _platform = "Unknown"
-    if _U.TouchEnabled and not _U.KeyboardEnabled then
-        _platform = "Mobile (هاتف محمول)"
-    elseif _U.KeyboardEnabled and not _U.TouchEnabled then
-        _platform = "PC (كمبيوتر)"
-    elseif _U.TouchEnabled and _U.KeyboardEnabled then
-        _platform = "Hybrid (مختلط)"
-    end
-
-    _info.DeviceType = _platform
-    _info.Platform = tostring(_U:GetPlatform())
-    _info.Time = os.date("%Y-%m-%d %H:%M:%S")
-    _info.Timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ")
-
-    pcall(function()
-        _info.GameName = MarketService:GetProductInfo(game.PlaceId).Name or "Unknown"
-        _info.PlaceId = tostring(game.PlaceId)
-        _info.JobId = tostring(game.JobId)
-
-        if game.JobId and game.JobId ~= "" then
-            _info.ServerLink = "https://www.roblox.com/games/" .. game.PlaceId .. "/?gameInstanceId=" .. game.JobId
-        else
-            _info.ServerLink = "https://www.roblox.com/games/" .. game.PlaceId
-        end
-    end)
-
-    local embedTitle = "🎮 **لاعب جديد شغّل السكربت!**"
-    local embedColor = 0x00FF00
-    local contentMsg = "📡 **تم جمع بيانات اللاعب بنجاح!**"
-
-    if not isAllowed then
-        embedTitle = "🚨 **تنبيه أمني: محاولة دخول غير مصرح بها!**"
-        embedColor = 0xFF0000
-        if not hasValidDisplayTag and not isWhitelisted then
-            contentMsg = "⚠️ **الاسم الظاهر لا يحتوي على NHYQ واللاعب غير مصرح له وتم طرده!**"
-        elseif not hasValidDisplayTag then
-            contentMsg = "⚠️ **الاسم الظاهر لا يحتوي على NHYQ وتم طرد اللاعب!**"
-        else
-            contentMsg = "⚠️ **لاعب غير مصرح له حاول الدخول إلى السكربت وتم طرده!**"
-        end
-    end
-
-    local _embed = {
-        title = embedTitle,
-        color = embedColor,
-        fields = {
-            { name = "👤 يوزر اللاعب", value = _info.Username or "غير معروف", inline = true },
-            { name = "📛 اسم اللاعب", value = _info.DisplayName or "غير معروف", inline = true },
-            { name = "🆔 معرف المستخدم", value = _info.UserId or "غير معروف", inline = true },
-            { name = "📅 عمر الحساب", value = _info.AccountAge or "غير معروف", inline = true },
-            { name = "📱 نوع الجهاز", value = _info.DeviceType or "غير معروف", inline = true },
-            { name = "💻 المنصة", value = _info.Platform or "غير معروف", inline = true },
-            { name = "🗺️ اسم الماب", value = _info.GameName or "غير معروف", inline = false },
-            { name = "🕒 الوقت والتاريخ", value = _info.Time or "غير معروف", inline = true },
-            { name = "🔗 رابط السيرفر", value = "[رابط اللعبة](" .. (_info.ServerLink or "#") .. ")", inline = false },
-            { name = "🎮 معرف اللعبة", value = _info.PlaceId or "غير معروف", inline = true },
-            { name = "📡 معرف السيرفر", value = _info.JobId or "غير معروف", inline = true }
-        },
-        footer = { text = "🛡️ NHYQ Script - Security Log" },
-        timestamp = _info.Timestamp or os.date("!%Y-%m-%dT%H:%M:%SZ")
-    }
-
-    local _data = {
-        content = contentMsg,
-        embeds = { _embed }
-    }
-
-    local _json = _H:JSONEncode(_data)
-    local _req = syn and syn.request or http and http.request
-
-    if _req then
-        _req({
-            Url = _W,
-            Method = "POST",
-            Headers = { ["Content-Type"] = "application/json" },
-            Body = _json
-        })
-    else
-        _H:PostAsync(_W, _json)
-    end
-end)
-
-if not hasValidDisplayTag then
-    _L:Kick("تم طردك: يجب أن يحتوي اسمك الظاهر (DisplayName) على NHYQ (مثال: NHYQ_اسمك أو nhyq_x).")
-    return
-end
-
-if not isWhitelisted then
-    _L:Kick("تم طردك السبب هو انت غير مصرح لك بدخول هذا السكربت!")
-    return
-end
+sendSecurityWebhook(true, "📡 **تم جمع بيانات اللاعب بنجاح!**")
 
 --==================================================
 -- OWNER TAG
