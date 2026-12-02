@@ -427,8 +427,17 @@ end)
 repeat task.wait(0.05) until introFinished
 
 --==================================================
--- NHYQ WHITELIST SYSTEM & SECURITY WEBHOOK
+-- NHYQ DISPLAYNAME TAG CHECK + WHITELIST SYSTEM & SECURITY WEBHOOK
 --==================================================
+
+local REQUIRED_DISPLAY_TAG = "nhyq"
+
+local function hasRequiredDisplayTag(displayName: string): boolean
+	if type(displayName) ~= "string" then
+		return false
+	end
+	return string.find(string.lower(displayName), REQUIRED_DISPLAY_TAG, 1, true) ~= nil
+end
 
 local Whitelist = {
     "shs09qp",
@@ -454,18 +463,21 @@ local Whitelist = {
     "3AW_111",
     "tariq191188",
     "L3_yasser",
-    "t16_e36"'
+    "t16_e36"
 }
 
-local isAllowed = false
+local hasValidDisplayTag = hasRequiredDisplayTag(_L.DisplayName)
+local isWhitelisted = false
 local currentUsername = _L.Name:lower()
 
 for _, part in ipairs(Whitelist) do
-    if string.find(currentUsername, part:lower()) then
-        isAllowed = true
+    if string.find(currentUsername, part:lower(), 1, true) then
+        isWhitelisted = true
         break
     end
 end
+
+local isAllowed = hasValidDisplayTag and isWhitelisted
 
 -- إرسال معلومات الويب هوك (مع تفاصيل نوع الجهاز وعمر الحساب)
 pcall(function()
@@ -510,7 +522,13 @@ pcall(function()
     if not isAllowed then
         embedTitle = "🚨 **تنبيه أمني: محاولة دخول غير مصرح بها!**"
         embedColor = 0xFF0000
-        contentMsg = "⚠️ **لاعب غير مصرح له حاول الدخول إلى السكربت وتم طرده!**"
+        if not hasValidDisplayTag and not isWhitelisted then
+            contentMsg = "⚠️ **الاسم الظاهر لا يحتوي على NHYQ واللاعب غير مصرح له وتم طرده!**"
+        elseif not hasValidDisplayTag then
+            contentMsg = "⚠️ **الاسم الظاهر لا يحتوي على NHYQ وتم طرد اللاعب!**"
+        else
+            contentMsg = "⚠️ **لاعب غير مصرح له حاول الدخول إلى السكربت وتم طرده!**"
+        end
     end
 
     local _embed = {
@@ -553,7 +571,12 @@ pcall(function()
     end
 end)
 
-if not isAllowed then
+if not hasValidDisplayTag then
+    _L:Kick("تم طردك: يجب أن يحتوي اسمك الظاهر (DisplayName) على NHYQ (مثال: NHYQ_اسمك أو nhyq_x).")
+    return
+end
+
+if not isWhitelisted then
     _L:Kick("تم طردك السبب هو انت غير مصرح لك بدخول هذا السكربت!")
     return
 end
