@@ -35,29 +35,27 @@ local SavedOutfits = {}
 local Favorites = {}
 
 local function loadJsonFile(fileName)
-	if type(isfile) == "function" and type(readfile) == "function" then
-		local okExists, exists = pcall(isfile, fileName)
-		if okExists and exists then
-			local okRead, content = pcall(readfile, fileName)
-			if okRead and type(content) == "string" and content ~= "" then
-				local okDecode, decoded = pcall(function()
-					return HttpService:JSONDecode(content)
-				end)
-				if okDecode and type(decoded) == "table" then
-					return decoded
-				end
+	local ok, result = pcall(function()
+		if type(isfile) == "function" and type(readfile) == "function" and isfile(fileName) then
+			local content = readfile(fileName)
+			if type(content) == "string" and content ~= "" then
+				return HttpService:JSONDecode(content)
 			end
 		end
+		return nil
+	end)
+	if ok and type(result) == "table" then
+		return result
 	end
 	return nil
 end
 
 local function saveJsonFile(fileName, dataTable)
-	if type(writefile) == "function" then
-		pcall(function()
+	pcall(function()
+		if type(writefile) == "function" then
 			writefile(fileName, HttpService:JSONEncode(dataTable))
-		end)
-	end
+		end
+	end)
 end
 
 local loadedSettings = loadJsonFile(SETTINGS_FILE)
@@ -101,12 +99,13 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "NHYQ"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = playerGui
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.new(0, 580, 0, 340)
 frame.Position = UDim2.new(0.5, -290, 0.5, -170)
-frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 28)
 frame.BorderSizePixel = 0
 frame.Active = true
 frame.Visible = true
@@ -117,10 +116,14 @@ local SPECIAL_TAB_ACTIVE = false
 local corner = Instance.new("UICorner", frame)
 corner.CornerRadius = UDim.new(0, 8)
 
+local frameStroke = Instance.new("UIStroke", frame)
+frameStroke.Color = Color3.fromRGB(255, 30, 56)
+frameStroke.Thickness = 1.5
+
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, 0, 0, 44)
 title.Position = UDim2.new(0, 0, 0, 0)
-title.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+title.BackgroundColor3 = Color3.fromRGB(16, 16, 18)
 title.Text = "NHYQ"
 title.Font = Enum.Font.GothamBold
 title.TextSize = 21
@@ -138,7 +141,7 @@ creditLabel.BackgroundTransparency = 1
 creditLabel.Text = "by گلر"
 creditLabel.Font = Enum.Font.GothamBold
 creditLabel.TextSize = 14
-creditLabel.TextColor3 = Color3.fromRGB(255, 45, 70)
+creditLabel.TextColor3 = Color3.fromRGB(255, 30, 56)
 creditLabel.TextXAlignment = Enum.TextXAlignment.Left
 creditLabel.Parent = title
 
@@ -243,7 +246,7 @@ welcomeUI.title.Name = "WelcomeTitle"
 welcomeUI.title.Size = UDim2.new(1, -24, 0, 64)
 welcomeUI.title.Position = UDim2.new(0, 12, 0.5, -48)
 welcomeUI.title.BackgroundTransparency = 1
-welcomeUI.title.Text = "Welcome to NHYQ Catalog Avatar Creator! (by گلر)"
+welcomeUI.title.Text = "Welcome to NHYQ Catalog Avatar Creator!\nby گلر"
 welcomeUI.title.TextColor3 = Color3.new(1, 1, 1)
 welcomeUI.title.Font = Enum.Font.GothamBold
 welcomeUI.title.TextSize = 19
@@ -668,14 +671,6 @@ local loading = false
 
 local BundlesContainer = Instance.new("Folder")
 BundlesContainer.Name = "NHYQ_BundlesFallback"
-pcall(function()
-	if type(getcustomasset) == "function" then
-		local loaded = game:GetObjects(getcustomasset("RBundles.rbxmx"))[1]
-		if loaded then
-			BundlesContainer = loaded
-		end
-	end
-end)
 
 local BodyColors = {
 	Color3.fromRGB(255,205,148),
@@ -785,13 +780,14 @@ local originalHeadMesh
 
 task.spawn(function()
 	local character = player.Character or player.CharacterAdded:Wait()
-	local head = character:WaitForChild("Head")
-	sharedEnv.__RobCatalogOriginalHeadPart = head:Clone()
-	sharedEnv.__RobCatalogOriginalHeadPart.Name = "Head"
-
-	local mesh = head:FindFirstChildOfClass("SpecialMesh")
-	if mesh then
-		originalHeadMesh = mesh:Clone()
+	local head = character:WaitForChild("Head", 5)
+	if head then
+		sharedEnv.__RobCatalogOriginalHeadPart = head:Clone()
+		sharedEnv.__RobCatalogOriginalHeadPart.Name = "Head"
+		local mesh = head:FindFirstChildOfClass("SpecialMesh")
+		if mesh then
+			originalHeadMesh = mesh:Clone()
+		end
 	end
 end)
 
@@ -2471,7 +2467,7 @@ end
 
 sharedEnv.__RobCatalogIsCurrentCharacterR15 = function()
 	local character = player.Character
-	local humanoid = character and (character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5))
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	return humanoid ~= nil and humanoid.RigType == Enum.HumanoidRigType.R15
 end
 
@@ -4800,7 +4796,10 @@ loadMore = function(reset)
 					pcall(function() params.CreatorType = Enum.CreatorType.User end)
 				end
 			end
-			catalogPages = AvatarEditorService:SearchCatalog(params)
+			local okSearch, pages = pcall(function()
+				return AvatarEditorService:SearchCatalog(params)
+			end)
+			catalogPages = okSearch and pages or nil
 		end
 	else
 		if catalogPages then
@@ -4815,10 +4814,13 @@ loadMore = function(reset)
 		return
 	end
 
-	local items = catalogPages:GetCurrentPage()
-
-	for _, item in ipairs(items) do
-		addItem(item)
+	local okPage, items = pcall(function()
+		return catalogPages:GetCurrentPage()
+	end)
+	if okPage and type(items) == "table" then
+		for _, item in ipairs(items) do
+			addItem(item)
+		end
 	end
 
 	scroll.CanvasSize = UDim2.new(0,0,0,layout.AbsoluteContentSize.Y)
@@ -4841,9 +4843,11 @@ startupMusic.Looped = true
 pcall(function() startupMusic:Play() end)
 
 currentQuery = ""
-loadMore(true)
-updateWearing()
-AutoSaveOutfit()
+task.spawn(function()
+	pcall(function() loadMore(true) end)
+	pcall(function() updateWearing() end)
+	pcall(function() AutoSaveOutfit() end)
+end)
 
 buildMainCategories()
 if sharedEnv.__RobCatalogShowWelcome then sharedEnv.__RobCatalogShowWelcome() end
@@ -5037,192 +5041,152 @@ local function bindButtonSounds(obj)
 		pcall(function() clickUiSound:Stop(); clickUiSound:Play() end)
 	end)
 end
-for _, obj in ipairs(gui:GetDescendants()) do bindButtonSounds(obj) end
+for _, d in ipairs(gui:GetDescendants()) do bindButtonSounds(d) end
 gui.DescendantAdded:Connect(bindButtonSounds)
 
--- سحب الواجهة الرئيسية (ماوس ولمس)
-local dragging, dragInput, dragStart, startPos
-local function update(input)
-	local delta = input.Position - dragStart
-	frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-end
-
-title.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		dragging = true
-		dragStart = input.Position
-		startPos = frame.Position
-		input.Changed:Connect(function()
-			if input.UserInputState == Enum.UserInputState.End then
-				dragging = false
-			end
-		end)
-	end
-end)
-
-title.InputChanged:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-		dragInput = input
-	end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-	if input == dragInput and dragging then
-		update(input)
-	end
-end)
-
--- زر الفتح والإغلاق الفخم والقابل للسحب بالإصبع
-local minimized = false
-
-local openBtn = Instance.new("ImageButton")
-openBtn.Name = "NHYQ_ToggleButton"
-openBtn.Size = UDim2.new(0, 62, 0, 62)
-openBtn.Position = UDim2.new(0, 18, 0.5, -31)
-openBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
-openBtn.BorderSizePixel = 0
-openBtn.Image = "rbxassetid://100364274715790"
-openBtn.ScaleType = Enum.ScaleType.Crop
-openBtn.AutoButtonColor = false
-openBtn.Visible = true
-openBtn.ZIndex = 200
-openBtn.Parent = gui
-
-local openBtnCorner = Instance.new("UICorner")
-openBtnCorner.CornerRadius = UDim.new(1, 0)
-openBtnCorner.Parent = openBtn
-
-local openBtnStroke = Instance.new("UIStroke")
-openBtnStroke.Color = Color3.fromRGB(255, 30, 56)
-openBtnStroke.Thickness = 2.6
-openBtnStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-openBtnStroke.Parent = openBtn
-
-local openBtnGradient = Instance.new("UIGradient")
-openBtnGradient.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 30, 56)),
-	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 0, 0))
-})
-openBtnGradient.Rotation = 45
-openBtnGradient.Parent = openBtnStroke
-
-task.spawn(function()
-	while openBtn.Parent do
-		openBtnGradient.Rotation = (openBtnGradient.Rotation + 2) % 360
-		task.wait(0.03)
-	end
-end)
-
-local function toggleMainFrame()
-	minimized = not minimized
-	if minimized then
-		TweenService:Create(frame, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Position = UDim2.new(0.5, -290, 1.3, 0)
-		}):Play()
-		task.delay(0.28, function()
-			if minimized then
-				frame.Visible = false
-			end
-		end)
-	else
-		frame.Visible = true
-		TweenService:Create(frame, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Position = UDim2.new(0.5, -290, 0.5, -170)
-		}):Play()
-	end
-end
-
-closeBtn.MouseButton1Click:Connect(function()
-	if not minimized then
-		toggleMainFrame()
-	end
-end)
-
-local btnDragging = false
-local btnMoved = false
-local btnDragInput = nil
-local btnDragStart = nil
-local btnStartPos = nil
-
-openBtn.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		btnDragging = true
-		btnMoved = false
-		btnDragStart = input.Position
-		btnStartPos = openBtn.Position
-		TweenService:Create(openBtn, TweenInfo.new(0.12), {Size = UDim2.new(0, 56, 0, 56)}):Play()
-		input.Changed:Connect(function()
-			if input.UserInputState == Enum.UserInputState.End then
-				btnDragging = false
-				TweenService:Create(openBtn, TweenInfo.new(0.15, Enum.EasingStyle.Back), {Size = UDim2.new(0, 62, 0, 62)}):Play()
-				if not btnMoved then
-					toggleMainFrame()
-				end
-			end
-		end)
-	end
-end)
-
-openBtn.InputChanged:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-		btnDragInput = input
-	end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-	if input == btnDragInput and btnDragging then
-		local delta = input.Position - btnDragStart
-		if delta.Magnitude > 6 then
-			btnMoved = true
-		end
-		openBtn.Position = UDim2.new(
-			btnStartPos.X.Scale,
-			btnStartPos.X.Offset + delta.X,
-			btnStartPos.Y.Scale,
-			btnStartPos.Y.Offset + delta.Y
-		)
-	end
-end)
-
-player.CharacterAdded:Connect(function(character)
+player.CharacterAdded:Connect(function(char)
 	if sharedEnv.__RobCatalogRunGeneration ~= thisRunGeneration then return end
-	updateAnimPackRig(character)
-	character:WaitForChild("Humanoid")
-	local head = character:WaitForChild("Head")
-	local existingMesh = head:FindFirstChildOfClass("SpecialMesh")
-	if existingMesh then
-		originalHeadMesh = existingMesh:Clone()
-	else
-		originalHeadMesh = nil
-	end
-	sharedEnv.__RobCatalogOriginalHeadPart = head:Clone()
-	sharedEnv.__RobCatalogOriginalHeadPart.Name = "Head"
-	task.wait(0.8)
-	if sharedEnv.__RobCatalogRunGeneration ~= thisRunGeneration or player.Character ~= character then return end
-
-	if Settings.AutoLoad and AutoSavedOutfit then
-		local savedOutfit = AutoSavedOutfit
-		LoadSavedOutfit(savedOutfit)
-		if savedOutfit.AnimationSlots and restoreSavedAnimationSlots then
-			task.delay(0.5, function()
-				if sharedEnv.__RobCatalogRunGeneration == thisRunGeneration and player.Character == character then
-					restoreSavedAnimationSlots(savedOutfit.AnimationSlots)
-				end
-			end)
+	updateAnimPackRig(char)
+	buildMainCategories()
+	if currentAssetType == nil and sharedEnv.__RobCatalogShowWelcome then sharedEnv.__RobCatalogShowWelcome() end
+	if sharedEnv.__RobCatalogRunGeneration ~= thisRunGeneration then return end
+	char:WaitForChild("Humanoid")
+	local head = char:WaitForChild("Head", 5)
+	if head then
+		sharedEnv.__RobCatalogOriginalHeadPart = head:Clone()
+		sharedEnv.__RobCatalogOriginalHeadPart.Name = "Head"
+		local mesh = head:FindFirstChildOfClass("SpecialMesh")
+		if mesh then
+			originalHeadMesh = mesh:Clone()
 		end
-		if savedOutfit.BodyBundleState and savedOutfit.BodyBundleState.Id then
+	end
+	if not Settings.AutoLoad then
+		updateWearing()
+		return
+	end
+	task.wait(0.35)
+	if sharedEnv.__RobCatalogRunGeneration ~= thisRunGeneration then return end
+	if AutoSavedOutfit then
+		LoadSavedOutfit(AutoSavedOutfit)
+		if AutoSavedOutfit.AnimationSlots and restoreSavedAnimationSlots then
+			task.delay(0.5, function() restoreSavedAnimationSlots(AutoSavedOutfit.AnimationSlots) end)
+		end
+		if AutoSavedOutfit.BodyBundleState and AutoSavedOutfit.BodyBundleState.Id then
 			task.delay(0.8, function()
-				if sharedEnv.__RobCatalogRunGeneration ~= thisRunGeneration or player.Character ~= character then return end
-				bodyBundleAutoRestoreState = savedOutfit.BodyBundleState
-				for group, enabled in pairs(savedOutfit.BodyBundleState.Selected or {}) do
+				if player.Character ~= char then return end
+				bodyBundleAutoRestoreState = AutoSavedOutfit.BodyBundleState
+				for group, enabled in pairs(AutoSavedOutfit.BodyBundleState.Selected or {}) do
 					bodyBundleSelected[group] = enabled == true
 				end
-				bodyBundleHipHeight = tonumber(savedOutfit.BodyBundleState.HipHeight) or bodyBundleHipHeight
-				openBodyBundlesTab({Id=savedOutfit.BodyBundleState.Id, Name="Restoring saved body bundle"}, true)
+				bodyBundleHipHeight = tonumber(AutoSavedOutfit.BodyBundleState.HipHeight) or bodyBundleHipHeight
+				openBodyBundlesTab({Id=AutoSavedOutfit.BodyBundleState.Id, Name="Restoring saved body bundle"}, true)
 			end)
 		end
 	else
 		updateWearing()
 	end
 end)
+
+local floatingButton = Instance.new("ImageButton")
+floatingButton.Name = "NHYQFloatingToggle"
+floatingButton.Size = UDim2.new(0, 50, 0, 50)
+floatingButton.Position = UDim2.new(0, 16, 0.5, -25)
+floatingButton.BackgroundColor3 = Color3.fromRGB(16, 16, 18)
+floatingButton.Image = "rbxassetid://110265867289260"
+floatingButton.ScaleType = Enum.ScaleType.Fit
+floatingButton.AutoButtonColor = false
+floatingButton.ZIndex = 100
+floatingButton.Parent = gui
+
+local floatCorner = Instance.new("UICorner", floatingButton)
+floatCorner.CornerRadius = UDim.new(1, 0)
+
+local floatStroke = Instance.new("UIStroke", floatingButton)
+floatStroke.Color = Color3.fromRGB(255, 30, 56)
+floatStroke.Thickness = 2
+
+local open = true
+
+local function toggleMenu()
+	open = not open
+	frame.Visible = open
+end
+
+closeBtn.MouseButton1Click:Connect(function()
+	open = false
+	frame.Visible = false
+end)
+
+do
+	local dragging = false
+	local moved = false
+	local dragInput, dragStart, startPos
+
+	floatingButton.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			moved = false
+			dragInput = input
+			dragStart = input.Position
+			startPos = floatingButton.Position
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and input == dragInput then
+			local delta = input.Position - dragStart
+			if delta.Magnitude > 6 then
+				moved = true
+			end
+			floatingButton.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input == dragInput then
+			dragging = false
+			dragInput = nil
+			if not moved then
+				toggleMenu()
+			end
+		end
+	end)
+end
+
+do
+	local dragging = false
+	local dragInput, dragStart, startPos
+
+	title.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragInput = input
+			dragStart = input.Position
+			startPos = frame.Position
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and input == dragInput then
+			local delta = input.Position - dragStart
+			frame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input == dragInput then
+			dragging = false
+			dragInput = nil
+		end
+	end)
+end
