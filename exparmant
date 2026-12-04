@@ -1,4 +1,4 @@
--- NHYQ / گلر - Mobile GUI Script for Delta
+-- NHYQ | گلر
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -7,7 +7,6 @@ local Stats = game:GetService("Stats")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
--- تنظيف أي واجهة سابقة بنفس الاسم
 if playerGui:FindFirstChild("NHYQ_Delta_GUI") then
 	playerGui.NHYQ_Delta_GUI:Destroy()
 end
@@ -18,7 +17,6 @@ screenGui.ResetOnSpawn = false
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
--- زر عائم دائري قابل للسحب للموبايل
 local toggleBtn = Instance.new("ImageButton")
 toggleBtn.Name = "FloatingToggle"
 toggleBtn.Size = UDim2.new(0, 54, 0, 54)
@@ -37,7 +35,6 @@ toggleStroke.Color = Color3.fromRGB(255, 30, 56)
 toggleStroke.Thickness = 2
 toggleStroke.Parent = toggleBtn
 
--- النافذة الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
 mainFrame.Size = UDim2.new(0, 270, 0, 220)
@@ -56,19 +53,17 @@ mainStroke.Color = Color3.fromRGB(255, 30, 56)
 mainStroke.Thickness = 1.8
 mainStroke.Parent = mainFrame
 
--- شريط العنوان
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Size = UDim2.new(1, -20, 0, 34)
 titleLabel.Position = UDim2.new(0, 12, 0, 6)
 titleLabel.BackgroundTransparency = 1
-titleLabel.Text = "NHYQ HUB  |  DELTA"
+titleLabel.Text = "NHYQ | گلر"
 titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 titleLabel.Font = Enum.Font.GothamBold
 titleLabel.TextSize = 15
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.Parent = mainFrame
 
--- عداد FPS و Ping
 local statsLabel = Instance.new("TextLabel")
 statsLabel.Size = UDim2.new(1, -24, 0, 22)
 statsLabel.Position = UDim2.new(0, 12, 0, 40)
@@ -83,7 +78,6 @@ local statsCorner = Instance.new("UICorner")
 statsCorner.CornerRadius = UDim.new(0, 6)
 statsCorner.Parent = statsLabel
 
--- دالة إنشاء أزرار التحكم السريعة
 local function createActionButton(text, posY, callback)
 	local btn = Instance.new("TextButton")
 	btn.Size = UDim2.new(1, -24, 0, 34)
@@ -110,7 +104,6 @@ local function createActionButton(text, posY, callback)
 	end)
 end
 
--- زر سرعة الحركة (Boost Speed)
 local speedEnabled = false
 createActionButton("Speed Boost: OFF", 74, function(btn)
 	speedEnabled = not speedEnabled
@@ -123,7 +116,6 @@ createActionButton("Speed Boost: OFF", 74, function(btn)
 	btn.BackgroundColor3 = speedEnabled and Color3.fromRGB(160, 15, 35) or Color3.fromRGB(28, 28, 36)
 end)
 
--- زر قفزة عالية (High Jump)
 local jumpEnabled = false
 createActionButton("High Jump: OFF", 116, function(btn)
 	jumpEnabled = not jumpEnabled
@@ -137,7 +129,6 @@ createActionButton("High Jump: OFF", 116, function(btn)
 	btn.BackgroundColor3 = jumpEnabled and Color3.fromRGB(160, 15, 35) or Color3.fromRGB(28, 28, 36)
 end)
 
--- زر إعادة الضبط (Reset Stats)
 createActionButton("Reset Character Stats", 158, function()
 	speedEnabled = false
 	jumpEnabled = false
@@ -160,12 +151,10 @@ createActionButton("Reset Character Stats", 158, function()
 	end
 end)
 
--- فتح وإغلاق الواجهة بالزر العائم
 toggleBtn.MouseButton1Click:Connect(function()
 	mainFrame.Visible = not mainFrame.Visible
 end)
 
--- سحب الزر العائم والنافذة باللمس أو الماوس
 local function makeDraggable(guiObject)
 	local dragging = false
 	local dragInput, dragStart, startPos
@@ -206,7 +195,6 @@ end
 makeDraggable(toggleBtn)
 makeDraggable(mainFrame)
 
--- تحديث FPS و Ping بشكل مستمر
 local frames = 0
 local elapsed = 0
 RunService.RenderStepped:Connect(function(dt)
