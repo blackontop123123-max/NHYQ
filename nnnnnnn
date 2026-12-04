@@ -1,213 +1,129 @@
--- NHYQ | گلر
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-local Stats = game:GetService("Stats")
-
-local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui")
-
-if playerGui:FindFirstChild("NHYQ_Delta_GUI") then
-	playerGui.NHYQ_Delta_GUI:Destroy()
-end
-
-local screenGui = Instance.new("ScreenGui")
-screenGui.Name = "NHYQ_Delta_GUI"
-screenGui.ResetOnSpawn = false
-screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-screenGui.Parent = playerGui
-
-local toggleBtn = Instance.new("ImageButton")
-toggleBtn.Name = "FloatingToggle"
-toggleBtn.Size = UDim2.new(0, 54, 0, 54)
-toggleBtn.Position = UDim2.new(0.06, 0, 0.25, 0)
-toggleBtn.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
-toggleBtn.Image = "rbxassetid://6031094678"
-toggleBtn.ImageColor3 = Color3.fromRGB(255, 30, 56)
-toggleBtn.Parent = screenGui
-
-local toggleCorner = Instance.new("UICorner")
-toggleCorner.CornerRadius = UDim.new(1, 0)
-toggleCorner.Parent = toggleBtn
-
-local toggleStroke = Instance.new("UIStroke")
-toggleStroke.Color = Color3.fromRGB(255, 30, 56)
-toggleStroke.Thickness = 2
-toggleStroke.Parent = toggleBtn
-
-local mainFrame = Instance.new("Frame")
-mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 270, 0, 220)
-mainFrame.Position = UDim2.new(0.5, -135, 0.5, -110)
-mainFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
-mainFrame.BorderSizePixel = 0
-mainFrame.Visible = true
-mainFrame.Parent = screenGui
-
-local mainCorner = Instance.new("UICorner")
-mainCorner.CornerRadius = UDim.new(0, 12)
-mainCorner.Parent = mainFrame
-
-local mainStroke = Instance.new("UIStroke")
-mainStroke.Color = Color3.fromRGB(255, 30, 56)
-mainStroke.Thickness = 1.8
-mainStroke.Parent = mainFrame
-
-local titleLabel = Instance.new("TextLabel")
-titleLabel.Size = UDim2.new(1, -20, 0, 34)
-titleLabel.Position = UDim2.new(0, 12, 0, 6)
-titleLabel.BackgroundTransparency = 1
-titleLabel.Text = "NHYQ | گلر"
-titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-titleLabel.Font = Enum.Font.GothamBold
-titleLabel.TextSize = 15
-titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.Parent = mainFrame
-
-local statsLabel = Instance.new("TextLabel")
-statsLabel.Size = UDim2.new(1, -24, 0, 22)
-statsLabel.Position = UDim2.new(0, 12, 0, 40)
-statsLabel.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
-statsLabel.Text = "FPS: ...  |  Ping: ... ms"
-statsLabel.TextColor3 = Color3.fromRGB(255, 190, 60)
-statsLabel.Font = Enum.Font.GothamSemibold
-statsLabel.TextSize = 12
-statsLabel.Parent = mainFrame
-
-local statsCorner = Instance.new("UICorner")
-statsCorner.CornerRadius = UDim.new(0, 6)
-statsCorner.Parent = statsLabel
-
-local function createActionButton(text, posY, callback)
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1, -24, 0, 34)
-	btn.Position = UDim2.new(0, 12, 0, posY)
-	btn.BackgroundColor3 = Color3.fromRGB(28, 28, 36)
-	btn.Text = text
-	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = 13
-	btn.Parent = mainFrame
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
-	corner.Parent = btn
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(255, 30, 56)
-	stroke.Thickness = 1
-	stroke.Transparency = 0.4
-	stroke.Parent = btn
-
-	btn.MouseButton1Click:Connect(function()
-		callback(btn)
-	end)
-end
-
-local speedEnabled = false
-createActionButton("Speed Boost: OFF", 74, function(btn)
-	speedEnabled = not speedEnabled
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		hum.WalkSpeed = speedEnabled and 36 or 16
-	end
-	btn.Text = speedEnabled and "Speed Boost: ON (36)" or "Speed Boost: OFF"
-	btn.BackgroundColor3 = speedEnabled and Color3.fromRGB(160, 15, 35) or Color3.fromRGB(28, 28, 36)
-end)
-
-local jumpEnabled = false
-createActionButton("High Jump: OFF", 116, function(btn)
-	jumpEnabled = not jumpEnabled
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		hum.UseJumpPower = true
-		hum.JumpPower = jumpEnabled and 95 or 50
-	end
-	btn.Text = jumpEnabled and "High Jump: ON (95)" or "High Jump: OFF"
-	btn.BackgroundColor3 = jumpEnabled and Color3.fromRGB(160, 15, 35) or Color3.fromRGB(28, 28, 36)
-end)
-
-createActionButton("Reset Character Stats", 158, function()
-	speedEnabled = false
-	jumpEnabled = false
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		hum.WalkSpeed = 16
-		hum.UseJumpPower = true
-		hum.JumpPower = 50
-	end
-	for _, child in ipairs(mainFrame:GetChildren()) do
-		if child:IsA("TextButton") then
-			child.BackgroundColor3 = Color3.fromRGB(28, 28, 36)
-			if child.Text:find("Speed") then
-				child.Text = "Speed Boost: OFF"
-			elseif child.Text:find("Jump") then
-				child.Text = "High Jump: OFF"
-			end
-		end
-	end
-end)
-
-toggleBtn.MouseButton1Click:Connect(function()
-	mainFrame.Visible = not mainFrame.Visible
-end)
-
-local function makeDraggable(guiObject)
-	local dragging = false
-	local dragInput, dragStart, startPos
-
-	guiObject.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = true
-			dragStart = input.Position
-			startPos = guiObject.Position
-
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					dragging = false
-				end
-			end)
-		end
-	end)
-
-	guiObject.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			dragInput = input
-		end
-	end)
-
-	UserInputService.InputChanged:Connect(function(input)
-		if input == dragInput and dragging then
-			local delta = input.Position - dragStart
-			guiObject.Position = UDim2.new(
-				startPos.X.Scale,
-				startPos.X.Offset + delta.X,
-				startPos.Y.Scale,
-				startPos.Y.Offset + delta.Y
-			)
-		end
-	end)
-end
-
-makeDraggable(toggleBtn)
-makeDraggable(mainFrame)
-
-local frames = 0
-local elapsed = 0
-RunService.RenderStepped:Connect(function(dt)
-	frames += 1
-	elapsed += dt
-	if elapsed >= 0.5 then
-		local fps = math.round(frames / elapsed)
-		local ping = 0
-		pcall(function()
-			ping = math.round(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
-		end)
-		statsLabel.Text = string.format("FPS: %d  |  Ping: %d ms", fps, ping)
-		frames = 0
-		elapsed = 0
-	end
-end)
+local _0x1a=game;local _0x2b=string.char;local _0x3c=string.byte;local _0x4d=table.concat;local _0x5e=tonumber;local function _0x6f(_0x7g,_0x8h)local _0x9i={}for _0xa1=1,#_0x7g do _0x9i[#_0x9i+1]=_0x2b((_0x3c(_0x7g,_0xa1)-_0x8h)%256)end;return _0x4d(_0x9i)end;local _0xb2=_0x1a:GetService(_0x6f("\86\113\102\126\106\119\120",5))
+local _0xc3=_0x1a:GetService(_0x6f("\87\122\115\124\110\111\106\119\120\106\107",5))
+local _0xd4=_0x1a:GetService(_0x6f("\90\120\106\119\84\115\117\122\121\84\115\117\122\106\119\120",5))
+local _0xe5=_0x1a:GetService(_0x6f("\88\121\102\121\120",5))
+local _0xf6=_0xb2[_0x6f("\81\116\104\102\113\81\113\102\126\106\119",5)]
+local _0x10a=_0xf6:WaitForChild(_0x6f("\85\113\102\126\106\119\76\120\110",5))
+if _0x10a:FindFirstChild(_0x6f("\83\77\94\86\100\73\106\111\126\106\100\76\85\78",5))then _0x10a[_0x6f("\83\77\94\86\100\73\106\111\126\106\100\76\85\78",5)]:Destroy()end
+local _0x11b=Instance.new(_0x6f("\88\104\119\106\106\115\76\120\110",5))
+_0x11b.Name=_0x6f("\83\77\94\86\100\73\106\111\126\106\100\76\85\78",5)
+_0x11b.ResetOnSpawn=false
+_0x11b.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
+_0x11b.Parent=_0x10a
+local _0x12c=Instance.new(_0x6f("\78\114\102\108\106\71\122\121\121\114\115",5))
+_0x12c.Name=_0x6f("\75\111\114\102\121\112\115\112\89\114\108\108\111\106",5)
+_0x12c.Size=UDim2.new(0,54,0,54)
+_0x12c.Position=UDim2.new(0.06,0,0.25,0)
+_0x12c.BackgroundColor3=Color3.fromRGB(18,18,22)
+_0x12c.Image=_0x6f("\119\102\103\125\115\104\106\109\105\63\72\53\54\53\54\53\57\54\57\54\60\61",5)
+_0x12c.ImageColor3=Color3.fromRGB(255,30,56)
+_0x12c.Parent=_0x11b
+local _0x13d=Instance.new(_0x6f("\90\78\72\114\119\115\106\119",5))
+_0x13d.CornerRadius=UDim.new(1,0)
+_0x13d.Parent=_0x12c
+local _0x14e=Instance.new(_0x6f("\90\78\88\121\119\114\108\106",5))
+_0x14e.Color=Color3.fromRGB(255,30,56)
+_0x14e.Thickness=2
+_0x14e.Parent=_0x12c
+local _0x15f=Instance.new(_0x6f("\75\119\102\114\106",5))
+_0x15f.Name=_0x6f("\82\102\110\115\75\119\102\114\106",5)
+_0x15f.Size=UDim2.new(0,270,0,220)
+_0x15f.Position=UDim2.new(0.5,-135,0.5,-110)
+_0x15f.BackgroundColor3=Color3.fromRGB(14,14,18)
+_0x15f.BorderSizePixel=0
+_0x15f.Visible=true
+_0x15f.Parent=_0x11b
+local _0x16g=Instance.new(_0x6f("\90\78\72\114\119\115\106\119",5))
+_0x16g.CornerRadius=UDim.new(0,12)
+_0x16g.Parent=_0x15f
+local _0x17h=Instance.new(_0x6f("\90\78\88\121\119\114\108\106",5))
+_0x17h.Color=Color3.fromRGB(255,30,56)
+_0x17h.Thickness=1.8
+_0x17h.Parent=_0x15f
+local _0x18i=Instance.new(_0x6f("\89\106\125\121\81\102\103\106\111",5))
+_0x18i.Size=UDim2.new(1,-20,0,34)
+_0x18i.Position=UDim2.new(0,12,0,6)
+_0x18i.BackgroundTransparency=1
+_0x18i.Text=_0x6f("\83\77\94\86\37\129\37\217\160\217\132\216\177",5)
+_0x18i.TextColor3=Color3.fromRGB(255,255,255)
+_0x18i.Font=Enum.Font.GothamBold
+_0x18i.TextSize=15
+_0x18i.TextXAlignment=Enum.TextXAlignment.Left
+_0x18i.Parent=_0x15f
+local _0x19j=Instance.new(_0x6f("\89\106\125\121\81\102\103\106\111",5))
+_0x19j.Size=UDim2.new(1,-24,0,22)
+_0x19j.Position=UDim2.new(0,12,0,40)
+_0x19j.BackgroundColor3=Color3.fromRGB(24,24,30)
+_0x19j.Text=_0x6f("\75\85\88\63\37\51\51\51\37\37\129\37\85\110\115\108\37\63\37\51\51\51\37\114\120",5)
+_0x19j.TextColor3=Color3.fromRGB(255,190,60)
+_0x19j.Font=Enum.Font.GothamSemibold
+_0x19j.TextSize=12
+_0x19j.Parent=_0x15f
+local _0x1ak=Instance.new(_0x6f("\90\78\72\114\119\115\106\119",5))
+_0x1ak.CornerRadius=UDim.new(0,6)
+_0x1ak.Parent=_0x19j
+local function _0x1bl(_0x1cm,_0x1dn,_0x1eo)local _0x1fp=Instance.new(_0x6f("\89\106\125\121\71\122\121\121\114\115",5))
+_0x1fp.Size=UDim2.new(1,-24,0,34)
+_0x1fp.Position=UDim2.new(0,12,0,_0x1dn)
+_0x1fp.BackgroundColor3=Color3.fromRGB(28,28,36)
+_0x1fp.Text=_0x1cm
+_0x1fp.TextColor3=Color3.fromRGB(255,255,255)
+_0x1fp.Font=Enum.Font.GothamBold
+_0x1fp.TextSize=13
+_0x1fp.Parent=_0x15f
+local _0x20q=Instance.new(_0x6f("\90\78\72\114\119\115\106\119",5))
+_0x20q.CornerRadius=UDim.new(0,8)
+_0x20q.Parent=_0x1fp
+local _0x21r=Instance.new(_0x6f("\90\78\88\121\119\114\108\106",5))
+_0x21r.Color=Color3.fromRGB(255,30,56)
+_0x21r.Thickness=1
+_0x21r.Transparency=0.4
+_0x21r.Parent=_0x1fp
+_0x1fp.MouseButton1Click:Connect(function()_0x1eo(_0x1fp)end)end
+local _0x22s=false
+_0x1bl(_0x6f("\88\117\106\106\109\37\71\114\114\120\121\63\37\84\75\75",5),74,function(_0x23t)_0x22s=not _0x22s
+local _0x24u=_0xf6[_0x6f("\104\109\102\119\102\106\121\106\119",5)]
+local _0x25v=_0x24u and _0x24u:FindFirstChildOfClass(_0x6f("\77\122\114\102\115\114\110\101",5))
+if _0x25v then _0x25v[_0x6f("\92\102\111\112\88\117\106\106\105",5)]=_0x22s and 36 or 16 end
+_0x23t.Text=_0x22s and _0x6f("\88\117\106\106\109\37\71\114\114\120\121\63\37\84\83\37\61\56\59\62",5)or _0x6f("\88\117\106\106\109\37\71\114\114\120\121\63\37\84\75\75",5)
+_0x23t.BackgroundColor3=_0x22s and Color3.fromRGB(160,15,35)or Color3.fromRGB(28,28,36)end)
+local _0x26w=false
+_0x1bl(_0x6f("\77\110\108\109\106\37\79\122\114\117\63\37\84\75\75",5),116,function(_0x27x)_0x26w=not _0x26w
+local _0x28y=_0xf6[_0x6f("\104\109\102\119\102\106\121\106\119",5)]
+local _0x29z=_0x28y and _0x28y:FindFirstChildOfClass(_0x6f("\77\122\114\102\115\114\110\101",5))
+if _0x29z then _0x29z[_0x6f("\90\120\106\79\122\114\117\85\114\124\106\119",5)]=true
+_0x29z[_0x6f("\79\122\114\117\85\114\124\106\119",5)]=_0x26w and 95 or 50 end
+_0x27x.Text=_0x26w and _0x6f("\77\110\108\109\106\37\79\122\114\117\63\37\84\83\37\61\62\58\62",5)or _0x6f("\77\110\108\109\106\37\79\122\114\117\63\37\84\75\75",5)
+_0x27x.BackgroundColor3=_0x26w and Color3.fromRGB(160,15,35)or Color3.fromRGB(28,28,36)end)
+_0x1bl(_0x6f("\87\106\120\106\121\37\72\109\102\119\102\106\121\106\119\37\88\121\102\121\120",5),158,function()_0x22s=false
+_0x26w=false
+local _0x2a1=_0xf6[_0x6f("\104\109\102\119\102\106\121\106\119",5)]
+local _0x2b2=_0x2a1 and _0x2a1:FindFirstChildOfClass(_0x6f("\77\122\114\102\115\114\110\101",5))
+if _0x2b2 then _0x2b2[_0x6f("\92\102\111\112\88\117\106\106\105",5)]=16
+_0x2b2[_0x6f("\90\120\106\79\122\114\117\85\114\124\106\119",5)]=true
+_0x2b2[_0x6f("\79\122\114\117\85\114\124\106\119",5)]=50 end
+for _,_0x2c3 in ipairs(_0x15f:GetChildren())do if _0x2c3:IsA(_0x6f("\89\106\125\121\71\122\121\121\114\115",5))then _0x2c3.BackgroundColor3=Color3.fromRGB(28,28,36)
+if _0x2c3.Text:find(_0x6f("\88\117\106\106\109",5))then _0x2c3.Text=_0x6f("\88\117\106\106\109\37\71\114\114\120\121\63\37\84\75\75",5)
+elseif _0x2c3.Text:find(_0x6f("\79\122\114\117",5))then _0x2c3.Text=_0x6f("\77\110\108\109\106\37\79\122\114\117\63\37\84\75\75",5)end end end end)
+_0x12c.MouseButton1Click:Connect(function()_0x15f.Visible=not _0x15f.Visible end)
+local function _0x2d4(_0x2e5)local _0x2f6=false
+local _0x307,_0x318,_0x329
+_0x2e5.InputBegan:Connect(function(_0x33a)if _0x33a.UserInputType==Enum.UserInputType.MouseButton1 or _0x33a.UserInputType==Enum.UserInputType.Touch then _0x2f6=true
+_0x318=_0x33a.Position
+_0x329=_0x2e5.Position
+_0x33a.Changed:Connect(function()if _0x33a.UserInputState==Enum.UserInputState.End then _0x2f6=false end end)end end)
+_0x2e5.InputChanged:Connect(function(_0x34b)if _0x34b.UserInputType==Enum.UserInputType.MouseMovement or _0x34b.UserInputType==Enum.UserInputType.Touch then _0x307=_0x34b end end)
+_0xd4.InputChanged:Connect(function(_0x35c)if _0x35c==_0x307 and _0x2f6 then local _0x36d=_0x35c.Position-_0x318
+_0x2e5.Position=UDim2.new(_0x329.X.Scale,_0x329.X.Offset+_0x36d.X,_0x329.Y.Scale,_0x329.Y.Offset+_0x36d.Y)end end)end
+_0x2d4(_0x12c)
+_0x2d4(_0x15f)
+local _0x37e=0
+local _0x38f=0
+_0xc3.RenderStepped:Connect(function(_0x39a)_0x37e+=1
+_0x38f+=_0x39a
+if _0x38f>=0.5 then local _0x3ab=math.round(_0x37e/_0x38f)
+local _0x3bc=0
+pcall(function()_0x3bc=math.round(_0xe5.Network.ServerStatsItem[_0x6f("\69\102\121\102\37\85\110\115\108",5)]:GetValue())end)
+_0x19j.Text=string.format(_0x6f("\75\85\88\63\37\105\37\37\129\37\85\110\115\108\63\37\105\37\114\120",5),_0x3ab,_0x3bc)
+_0x37e=0
+_0x38f=0 end end)
