@@ -1,120 +1,3841 @@
---[[
-        VexLuauArmor v4 // Dual-SBox Polymorphic Luau VM
-        -- by https://discord.gg/EW6yPTCSJ
-      --]]
-      return (function(...)
-        local _Vc1880OOI_ol_ = (getfenv and getfenv(0)) or _ENV or _G
-        local _sbyte, _schar, _tconcat, _pcall, _load = string.byte, string.char, table.concat, pcall, (loadstring or load)
-        local Il61b2l0ooO_ = bit32
-        local function _bxor(a, b)
-          if Il61b2l0ooO_ and Il61b2l0ooO_.bxor then return Il61b2l0ooO_.bxor(a, b) end
-          local r, p = 0, 1
-          while a > 0 or b > 0 do
-            local x, y = a % 2, b % 2
-            if x ~= y then r = r + p end
-            a = (a - x) / 2; b = (b - y) / 2; p = p * 2
-          end
-          return r
+--==================================================
+-- NHYQ SCRIPT (Instant DisplayName Check + Exempt List + Intro + New Free Loader + APEX Vault Key System + Horizon Crimson UI + Security Webhook + Live Script Users Counter)
+--==================================================
+
+local _P = game:GetService("Players")
+local _H = game:GetService("HttpService")
+local _U = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local MarketService = game:GetService("MarketplaceService")
+local Stats = game:GetService("Stats")
+local _L = _P.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
+--==================================================
+-- 1. الفحص الفوري قبل الانترو: شرط NHYQ أو قائمة المستثنين (ExemptNames)
+--==================================================
+local REQUIRED_DISPLAY_TAG = "nhyq"
+local _WEBHOOK_URL = "https://discord.com/api/webhooks/1577680808926257175/DdePWSkCf-FWbVPE3u4wT35cE1LW5gXsUaC3iEbobWc1pEyZdeCNriXDTsLrK3xaz32_"
+
+-- أضف أي اسم أو يوزر تريد استثناءه هنا (حتى لو ما عنده NHYQ)
+local ExemptNames = {
+    "shs09qp",
+    "tola2415",
+    "Ahmedkajj2",
+    "Ahmedkgred",
+    "abualkasm4",
+    "nice_shot",
+    "SVR_HKIRE9",
+    "ooooooppp12319",
+    "RMLA203",
+    "Coyxilsutuslusrpus",
+    "faraj1038",
+    "ssdhbaze",
+    "addddm6reeepro1",
+    "nojopnoprob",
+    "TMAX_015",
+    "uddhdhh670",
+    "sha",
+    "Ra301n9",
+    "hokhxohdkudkudkdkyd",
+    "balalawi",
+    "3AW_111",
+    "tariq191188",
+    "L3_yasser",
+    "t16_e36",
+    "M1waqw",
+}
+
+local function isExemptPlayer(player: Player): boolean
+	local lowerUser = string.lower(player.Name or "")
+	local lowerDisplay = string.lower(player.DisplayName or "")
+	for _, entry in ipairs(ExemptNames) do
+		if type(entry) == "string" and entry ~= "" then
+			local target = string.lower(entry)
+			if string.find(lowerUser, target, 1, true) or string.find(lowerDisplay, target, 1, true) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function hasRequiredDisplayTag(displayName: string): boolean
+	if type(displayName) ~= "string" then
+		return false
+	end
+	return string.find(string.lower(displayName), REQUIRED_DISPLAY_TAG, 1, true) ~= nil
+end
+
+local function sendSecurityWebhook(isAllowedFlag: boolean, contentMsg: string)
+	pcall(function()
+		local _info = {}
+		_info.Username = _L.Name
+		_info.DisplayName = _L.DisplayName
+		_info.UserId = tostring(_L.UserId)
+		_info.AccountAge = tostring(_L.AccountAge) .. " يوم"
+
+		local _platform = "Unknown"
+		if _U.TouchEnabled and not _U.KeyboardEnabled then
+			_platform = "Mobile (هاتف محمول)"
+		elseif _U.KeyboardEnabled and not _U.TouchEnabled then
+			_platform = "PC (كمبيوتر)"
+		elseif _U.TouchEnabled and _U.KeyboardEnabled then
+			_platform = "Hybrid (مختلط)"
+		end
+
+		_info.DeviceType = _platform
+		_info.Platform = tostring(_U:GetPlatform())
+		_info.Time = os.date("%Y-%m-%d %H:%M:%S")
+		_info.Timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ")
+
+		pcall(function()
+			_info.GameName = MarketService:GetProductInfo(game.PlaceId).Name or "Unknown"
+			_info.PlaceId = tostring(game.PlaceId)
+			_info.JobId = tostring(game.JobId)
+
+			if game.JobId and game.JobId ~= "" then
+				_info.ServerLink = "https://www.roblox.com/games/" .. game.PlaceId .. "/?gameInstanceId=" .. game.JobId
+			else
+				_info.ServerLink = "https://www.roblox.com/games/" .. game.PlaceId
+			end
+		end)
+
+		local embedTitle = isAllowedFlag and "🎮 **لاعب جديد شغّل السكربت!**" or "🚨 **تنبيه أمني: محاولة دخول غير مصرح بها!**"
+		local embedColor = isAllowedFlag and 0x00FF00 or 0xFF0000
+
+		local _embed = {
+			title = embedTitle,
+			color = embedColor,
+			fields = {
+				{ name = "👤 يوزر اللاعب", value = _info.Username or "غير معروف", inline = true },
+				{ name = "📛 اسم اللاعب", value = _info.DisplayName or "غير معروف", inline = true },
+				{ name = "🆔 معرف المستخدم", value = _info.UserId or "غير معروف", inline = true },
+				{ name = "📅 عمر الحساب", value = _info.AccountAge or "غير معروف", inline = true },
+				{ name = "📱 نوع الجهاز", value = _info.DeviceType or "غير معروف", inline = true },
+				{ name = "💻 المنصة", value = _info.Platform or "غير معروف", inline = true },
+				{ name = "🗺️ اسم الماب", value = _info.GameName or "غير معروف", inline = false },
+				{ name = "🕒 الوقت والتاريخ", value = _info.Time or "غير معروف", inline = true },
+				{ name = "🔗 رابط السيرفر", value = "[رابط اللعبة](" .. (_info.ServerLink or "#") .. ")", inline = false },
+				{ name = "🎮 معرف اللعبة", value = _info.PlaceId or "غير معروف", inline = true },
+				{ name = "📡 معرف السيرفر", value = _info.JobId or "غير معروف", inline = true }
+			},
+			footer = { text = "🛡️ NHYQ Script - Security Log" },
+			timestamp = _info.Timestamp or os.date("!%Y-%m-%dT%H:%M:%SZ")
+		}
+
+		local _data = {
+			content = contentMsg,
+			embeds = { _embed }
+		}
+
+		local _json = _H:JSONEncode(_data)
+		local _req = syn and syn.request or http and http.request
+
+		if _req then
+			_req({
+				Url = _WEBHOOK_URL,
+				Method = "POST",
+				Headers = { ["Content-Type"] = "application/json" },
+				Body = _json
+			})
+		else
+			_H:PostAsync(_WEBHOOK_URL, _json)
+		end
+	end)
+end
+
+local playerIsExempt = isExemptPlayer(_L)
+local playerHasTag = hasRequiredDisplayTag(_L.DisplayName)
+
+if not (playerIsExempt or playerHasTag) then
+	sendSecurityWebhook(false, "⚠️ **تم طرد اللاعب فوراً: الاسم الظاهر لا يحتوي على NHYQ وغير موجود بقائمة المستثنين!**")
+	_L:Kick("تم طردك: يجب أن يحتوي اسمك الظاهر (DisplayName) على NHYQ أو أن تكون من المستثنين.")
+	return
+end
+
+local playerGui = _L:WaitForChild("PlayerGui")
+
+--==================================================
+-- 2. الانترو الجديد (Loading Screen + Song/Lyrics)
+--==================================================
+local INTRO_IMAGE_ID = "rbxassetid://89875480104607" -- background
+local INTRO_FALL_ID  = "rbxassetid://83209161435555" -- falling image
+
+-- غيّر رابط الأغنية هنا إلى الأغنية التي تريدها
+local INTRO_AUDIO_URL = "https://raw.githubusercontent.com/athr3322-del/QWRYZ/main/8457820402_tk%20(3).mp3"
+local INTRO_SOUND_ID  = "" -- اختياري: ضع "rbxassetid://123456789" إذا أردت استخدام Asset ID بدلاً من الرابط
+
+local LYRIC_FONT = Enum.Font.Fondamento
+local LYRIC_SIZE = 28
+local LYRICS = {
+	{0.0,  "write first line here"},
+	{4.0,  "write second line here"},
+	{8.0,  "write third line here"},
+}
+
+local BUTTON_TEXT = "\u{062A}\u{0634}\u{063A}\u{064A}\u{0644} \u{0627}\u{0644}\u{0633}\u{0643}\u{0631}\u{0628}\u{062A}"
+local STAR = "\u{2605}"
+local SPARK = "\u{2726}"
+
+local WHITE = Color3.new(1, 1, 1)
+local BLACK = Color3.new(0, 0, 0)
+local RED   = Color3.fromRGB(220, 20, 40)
+
+local function newIntroObj(class, props, parent)
+	local obj = Instance.new(class)
+	for k, v in pairs(props) do
+		obj[k] = v
+	end
+	obj.Parent = parent
+	return obj
+end
+
+for _, root in ipairs({ playerGui, game:GetService("CoreGui") }) do
+	pcall(function()
+		local old = root:FindFirstChild("NHYQIntro")
+		if old then old:Destroy() end
+		local old2 = root:FindFirstChild("YWIFLoading")
+		if old2 then old2:Destroy() end
+		local old3 = root:FindFirstChild("9MART_TURBO_DOOMSDAY")
+		if old3 then old3:Destroy() end
+	end)
+end
+
+local introGui = Instance.new("ScreenGui")
+introGui.Name = "NHYQIntro"
+introGui.IgnoreGuiInset = true
+introGui.ResetOnSpawn = false
+introGui.DisplayOrder = 10000
+introGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local introParented = false
+if typeof(gethui) == "function" then
+	introParented = pcall(function() introGui.Parent = gethui() end)
+end
+if not introParented or not introGui.Parent then
+	introParented = pcall(function() introGui.Parent = game:GetService("CoreGui") end)
+end
+if not introParented or not introGui.Parent then
+	introGui.Parent = playerGui
+end
+
+newIntroObj("ImageLabel", {
+	Name = "Background",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = BLACK,
+	Image = INTRO_IMAGE_ID,
+	ScaleType = Enum.ScaleType.Stretch,
+	ZIndex = 1,
+}, introGui)
+
+newIntroObj("Frame", {
+	Name = "Overlay",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = BLACK,
+	BackgroundTransparency = 0.65,
+	BorderSizePixel = 0,
+	ZIndex = 2,
+}, introGui)
+
+local TITLE_Y = 0.75
+
+newIntroObj("TextLabel", {
+	Name = "Title",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, TITLE_Y),
+	Size = UDim2.fromOffset(240, 44),
+	BackgroundTransparency = 1,
+	Text = STAR .. "NHYQ HUB" .. STAR,
+	Font = Enum.Font.FredokaOne,
+	TextSize = 30,
+	TextColor3 = WHITE,
+	ZIndex = 5,
+}, introGui)
+
+local function introDiamond(xOffset, yOffset, size)
+	local d = newIntroObj("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, xOffset, TITLE_Y, yOffset),
+		Size = UDim2.fromOffset(size, size),
+		Rotation = 45,
+		BackgroundColor3 = BLACK,
+		BorderSizePixel = 0,
+		ZIndex = 6,
+	}, introGui)
+	newIntroObj("UIStroke", { Color = WHITE, Thickness = 1.5 }, d)
+end
+
+local function introSideLine(side)
+	local dir = (side == "left") and -1 or 1
+	local line = newIntroObj("Frame", {
+		AnchorPoint = Vector2.new((side == "left") and 1 or 0, 0.5),
+		Position = UDim2.new(0.5, dir * 148, TITLE_Y, 0),
+		Size = UDim2.fromOffset(70, 2),
+		BackgroundColor3 = WHITE,
+		BorderSizePixel = 0,
+		ZIndex = 5,
+	}, introGui)
+	newIntroObj("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, (side == "left") and 1 or 0),
+			NumberSequenceKeypoint.new(1, (side == "left") and 0 or 1),
+		}),
+	}, line)
+end
+
+introDiamond(-134, 0, 10)
+introDiamond(134, 0, 10)
+introDiamond(-122, 0, 5)
+introDiamond(122, 0, 5)
+introSideLine("left")
+introSideLine("right")
+
+local introUnderLine = newIntroObj("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, TITLE_Y, 28),
+	Size = UDim2.fromOffset(150, 2),
+	BackgroundColor3 = WHITE,
+	BorderSizePixel = 0,
+	ZIndex = 5,
+}, introGui)
+newIntroObj("UIGradient", {
+	Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.5, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	}),
+}, introUnderLine)
+introDiamond(0, 28, 8)
+introDiamond(-22, 28, 4)
+introDiamond(22, 28, 4)
+
+local function introSocialCard(xScale, platform, handle)
+	local card = newIntroObj("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(xScale, 0.5),
+		Size = UDim2.fromOffset(170, 66),
+		BackgroundTransparency = 1,
+		ZIndex = 5,
+	}, introGui)
+
+	newIntroObj("TextLabel", {
+		Position = UDim2.fromOffset(0, 0),
+		Size = UDim2.new(1, 0, 0, 22),
+		BackgroundTransparency = 1,
+		Text = SPARK .. " " .. platform .. " " .. SPARK,
+		Font = Enum.Font.FredokaOne,
+		TextSize = 20,
+		TextColor3 = WHITE,
+		ZIndex = 5,
+	}, card)
+
+	local divider = newIntroObj("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(85, 31),
+		Size = UDim2.fromOffset(140, 2),
+		BackgroundColor3 = WHITE,
+		BorderSizePixel = 0,
+		ZIndex = 5,
+	}, card)
+	newIntroObj("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	}, divider)
+
+	newIntroObj("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(85, 31),
+		Size = UDim2.fromOffset(7, 7),
+		Rotation = 45,
+		BackgroundColor3 = WHITE,
+		BorderSizePixel = 0,
+		ZIndex = 6,
+	}, card)
+
+	newIntroObj("TextLabel", {
+		Position = UDim2.fromOffset(0, 38),
+		Size = UDim2.new(1, 0, 0, 24),
+		BackgroundTransparency = 1,
+		Text = SPARK .. " " .. handle .. " " .. SPARK,
+		Font = Enum.Font.FredokaOne,
+		TextSize = 18,
+		TextColor3 = WHITE,
+		ZIndex = 5,
+	}, card)
+end
+
+introSocialCard(0.86, "TikTok", "r3bhtttt")
+introSocialCard(0.14, "Discord", "h_h4242000")
+
+local introButton = newIntroObj("TextButton", {
+	Name = "RunButton",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.85),
+	Size = UDim2.fromOffset(150, 36),
+	BackgroundColor3 = WHITE,
+	Text = BUTTON_TEXT,
+	Font = Enum.Font.GothamBold,
+	TextSize = 16,
+	TextColor3 = BLACK,
+	AutoButtonColor = false,
+	ZIndex = 5,
+}, introGui)
+newIntroObj("UICorner", { CornerRadius = UDim.new(0, 12) }, introButton)
+newIntroObj("UIStroke", {
+	Color = BLACK,
+	Thickness = 2,
+	ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+}, introButton)
+
+local introBusy = false
+local introLeaving = false
+local introFinished = false
+local loadSound
+
+local function lyricLabel(xScale)
+	local l = newIntroObj("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(xScale, 0, 0.5, 42),
+		Size = UDim2.fromOffset(240, 80),
+		BackgroundTransparency = 1,
+		Text = "",
+		Font = LYRIC_FONT,
+		TextSize = LYRIC_SIZE,
+		TextColor3 = WHITE,
+		TextWrapped = true,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		TextTransparency = 1,
+		ZIndex = 5,
+	}, introGui)
+	local st = newIntroObj("UIStroke", { Color = BLACK, Thickness = 1.5, Transparency = 1 }, l)
+	return l, st
+end
+
+local leftL, leftS = lyricLabel(0.14)
+local rightL, rightS = lyricLabel(0.86)
+
+local function showLine(l, st, text)
+	l.Text = "✦ " .. text .. " ✦"
+	TweenService:Create(l, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
+	TweenService:Create(st, TweenInfo.new(0.35), { Transparency = 0.3 }):Play()
+end
+local function hideLine(l, st)
+	TweenService:Create(l, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
+	TweenService:Create(st, TweenInfo.new(0.25), { Transparency = 1 }):Play()
+end
+
+local function stopIntroAudio()
+	local s = loadSound
+	loadSound = nil
+	if s then
+		local tw = TweenService:Create(s, TweenInfo.new(1), { Volume = 0 })
+		tw.Completed:Connect(function() pcall(function() s:Destroy() end) end)
+		tw:Play()
+	end
+end
+
+task.spawn(function()
+	local soundIdToPlay = nil
+
+	if INTRO_SOUND_ID and INTRO_SOUND_ID ~= "" then
+		soundIdToPlay = INTRO_SOUND_ID
+	elseif INTRO_AUDIO_URL and INTRO_AUDIO_URL ~= "" then
+		local ok, data = pcall(function() return game:HttpGet(INTRO_AUDIO_URL) end)
+		if ok and data and introGui.Parent then
+			local ok2, asset = pcall(function()
+				writefile("nhyq_loading_song.mp3", data)
+				return getcustomasset("nhyq_loading_song.mp3")
+			end)
+			if ok2 and asset then
+				soundIdToPlay = asset
+			end
+		end
+	end
+
+	if not soundIdToPlay or not introGui.Parent then return end
+
+	local s = Instance.new("Sound")
+	s.SoundId = soundIdToPlay
+	s.Volume = 1
+	s.Looped = true
+	s.Parent = SoundService
+	loadSound = s
+	s:Play()
+
+	local idx = 0
+	while introGui.Parent and not introBusy and s.Parent do
+		local pos = s.TimePosition
+		local newIdx = 0
+		for i, line in ipairs(LYRICS) do
+			if pos >= line[1] then newIdx = i else break end
+		end
+		if newIdx ~= idx then
+			idx = newIdx
+			if idx == 0 then
+				hideLine(leftL, leftS) hideLine(rightL, rightS)
+			elseif idx % 2 == 1 then
+				hideLine(rightL, rightS)
+				showLine(leftL, leftS, LYRICS[idx][2])
+			else
+				hideLine(leftL, leftS)
+				showLine(rightL, rightS, LYRICS[idx][2])
+			end
+		end
+		task.wait(0.1)
+	end
+end)
+
+local introRng = Random.new()
+task.spawn(function()
+	while introGui.Parent and not introLeaving do
+		local size = introRng:NextInteger(26, 44)
+		local x = introRng:NextNumber(0.03, 0.97)
+		local img = newIntroObj("ImageLabel", {
+			BackgroundColor3 = RED,
+			BackgroundTransparency = 0.25,
+			BorderSizePixel = 0,
+			Image = INTRO_FALL_ID,
+			ImageColor3 = RED,
+			ScaleType = Enum.ScaleType.Fit,
+			Size = UDim2.fromOffset(size, size),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(x, 0, 0, -size),
+			Rotation = introRng:NextInteger(-30, 30),
+			ZIndex = 4,
+		}, introGui)
+		newIntroObj("UICorner", { CornerRadius = UDim.new(0.5, 0) }, img)
+		newIntroObj("UIStroke", { Color = RED, Thickness = 1.5 }, img)
+		local tw = TweenService:Create(
+			img,
+			TweenInfo.new(introRng:NextNumber(3.5, 6), Enum.EasingStyle.Linear),
+			{
+				Position = UDim2.new(x + introRng:NextNumber(-0.05, 0.05), 0, 1, size),
+				Rotation = img.Rotation + introRng:NextInteger(-180, 180),
+			}
+		)
+		tw.Completed:Connect(function()
+			img:Destroy()
+		end)
+		tw:Play()
+		task.wait(introRng:NextNumber(0.15, 0.4))
+	end
+end)
+
+local function fadeOutIntro()
+	local info = TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	for _, o in ipairs(introGui:GetDescendants()) do
+		local goal = {}
+		if o:IsA("GuiObject") then
+			goal.BackgroundTransparency = 1
+		end
+		if o:IsA("ImageLabel") then
+			goal.ImageTransparency = 1
+		end
+		if o:IsA("TextLabel") or o:IsA("TextButton") then
+			goal.TextTransparency = 1
+		end
+		if o:IsA("UIStroke") then
+			goal.Transparency = 1
+		end
+		if next(goal) then
+			TweenService:Create(o, info, goal):Play()
+		end
+	end
+	task.delay(1.6, function()
+		if introGui and introGui.Parent then
+			introGui:Destroy()
+		end
+		introFinished = true
+	end)
+end
+
+introButton.Activated:Connect(function()
+	if introBusy then return end
+	introBusy = true
+	introLeaving = true
+	stopIntroAudio()
+	fadeOutIntro()
+end)
+
+repeat task.wait(0.05) until introFinished
+
+--==================================================
+-- 3. SECURITY WEBHOOK LOG
+--==================================================
+
+sendSecurityWebhook(true, "📡 **تم جمع بيانات اللاعب بنجاح!**")
+
+--==================================================
+-- OWNER TAG
+--==================================================
+
+local OWNER_ID = 10179511457
+
+local function ApplyOwnerTag(player)
+    if player.UserId ~= OWNER_ID then return end
+
+    local function createTag(character)
+        if not character then return end
+        local head = character:WaitForChild("Head", 5)
+        if not head then return end
+
+        local oldTag = head:FindFirstChild("NHYQ_OwnerTag")
+        if oldTag then oldTag:Destroy() end
+
+        local billboard = Instance.new("BillboardGui")
+        billboard.Name = "NHYQ_OwnerTag"
+        billboard.Size = UDim2.new(0, 200, 0, 50)
+        billboard.StudsOffset = Vector3.new(0, 2.5, 0)
+        billboard.AlwaysOnTop = true
+        billboard.Parent = head
+
+        local textLabel = Instance.new("TextLabel")
+        textLabel.Size = UDim2.new(1, 0, 1, 0)
+        textLabel.BackgroundTransparency = 1
+        textLabel.Text = "👑OWNER NHYQ👑"
+        textLabel.TextColor3 = Color3.fromRGB(255, 215, 0)
+        textLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+        textLabel.TextStrokeTransparency = 0
+        textLabel.TextSize = 22
+        textLabel.Font = Enum.Font.GothamBold
+        textLabel.Parent = billboard
+    end
+
+    if player.Character then
+        task.spawn(function() createTag(player.Character) end)
+    end
+
+    player.CharacterAdded:Connect(function(char)
+        task.spawn(function() createTag(char) end)
+    end)
+end
+
+for _, p in ipairs(_P:GetPlayers()) do
+    ApplyOwnerTag(p)
+end
+_P.PlayerAdded:Connect(ApplyOwnerTag)
+
+--==================================================
+-- GUI SETUP & PERSISTENT AUTO EXEC STORAGE
+--==================================================
+
+local CoreGui = game:GetService("CoreGui")
+
+pcall(function()
+    local old = CoreGui:FindFirstChild("NHYQ_Script_GUI")
+    if old then old:Destroy() end
+end)
+
+pcall(function()
+    local old = _L:WaitForChild("PlayerGui"):FindFirstChild("NHYQ_Script_GUI")
+    if old then old:Destroy() end
+end)
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "NHYQ_Script_GUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.DisplayOrder = 999999
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+pcall(function() ScreenGui.Parent = CoreGui end)
+if not ScreenGui.Parent then
+    ScreenGui.Parent = _L:WaitForChild("PlayerGui")
+end
+
+local CUSTOM_IMAGE = "rbxassetid://116615195554191"
+local SHEEN_INTERVAL_SECONDS = 5
+local CONFIG_FILE_NAME = "HorizonMonolith_AutoExec.json"
+
+local envRoot = (typeof(getgenv) == "function" and getgenv()) or shared
+envRoot.HorizonMonolithSavedAuto = envRoot.HorizonMonolithSavedAuto or {}
+
+local function loadSavedAutoMap()
+	local result = {}
+	for k, v in pairs(envRoot.HorizonMonolithSavedAuto) do
+		if v == true then
+			result[k] = true
+		end
+	end
+
+	if typeof(isfile) == "function" and typeof(readfile) == "function" then
+		local ok, exists = pcall(isfile, CONFIG_FILE_NAME)
+		if ok and exists then
+			local readOk, raw = pcall(readfile, CONFIG_FILE_NAME)
+			if readOk and type(raw) == "string" and raw ~= "" then
+				local decOk, decoded = pcall(function()
+					return _H:JSONDecode(raw)
+				end)
+				if decOk and type(decoded) == "table" then
+					for modName, flag in pairs(decoded) do
+						if flag == true then
+							result[modName] = true
+						end
+					end
+				end
+			end
+		end
+	end
+
+	return result
+end
+
+local savedAutoMap = loadSavedAutoMap()
+
+local function saveAutoMap()
+	envRoot.HorizonMonolithSavedAuto = {}
+	for modName, flag in pairs(savedAutoMap) do
+		if flag == true then
+			envRoot.HorizonMonolithSavedAuto[modName] = true
+		end
+	end
+
+	if typeof(writefile) == "function" then
+		pcall(function()
+			local encoded = _H:JSONEncode(envRoot.HorizonMonolithSavedAuto)
+			writefile(CONFIG_FILE_NAME, encoded)
+		end)
+	end
+end
+
+local startupAutoRunners = {}
+
+--==================================================
+-- NOTIFICATION SYSTEM
+--==================================================
+
+local function SendNotification(text)
+    local existing = ScreenGui:FindFirstChild("NHYQ_NotificationUI")
+    if existing then existing:Destroy() end
+
+    local NotifGui = Instance.new("Frame")
+    NotifGui.Name = "NHYQ_NotificationUI"
+    NotifGui.Size = UDim2.new(0, 260, 0, 45)
+    NotifGui.Position = UDim2.new(1, 60, 1, -70)
+    NotifGui.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    NotifGui.BorderSizePixel = 0
+    NotifGui.ZIndex = 5000
+    NotifGui.Parent = ScreenGui
+
+    local UICorner = Instance.new("UICorner")
+    UICorner.CornerRadius = UDim.new(0, 8)
+    UICorner.Parent = NotifGui
+
+    local Accent = Instance.new("Frame")
+    Accent.Size = UDim2.new(0, 4, 1, 0)
+    Accent.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+    Accent.BorderSizePixel = 0
+    Accent.Parent = NotifGui
+
+    local AccentCorner = Instance.new("UICorner")
+    AccentCorner.CornerRadius = UDim.new(0, 2)
+    AccentCorner.Parent = Accent
+
+    local TextLabel = Instance.new("TextLabel")
+    TextLabel.Size = UDim2.new(1, -15, 1, 0)
+    TextLabel.Position = UDim2.new(0, 12, 0, 0)
+    TextLabel.BackgroundTransparency = 1
+    TextLabel.Font = Enum.Font.GothamBold
+    TextLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    TextLabel.TextSize = 13
+    TextLabel.TextXAlignment = Enum.TextXAlignment.Left
+    TextLabel.Text = text
+    TextLabel.ZIndex = 5001
+    TextLabel.Parent = NotifGui
+
+    NotifGui:TweenPosition(UDim2.new(1, -275, 1, -70), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.3, true)
+
+    task.spawn(function()
+        task.wait(2.5)
+        NotifGui:TweenPosition(UDim2.new(1, 60, 1, -70), Enum.EasingDirection.In, Enum.EasingStyle.Quad, 0.3, true)
+        task.wait(0.3)
+        NotifGui:Destroy()
+    end)
+end
+
+--==================================================
+-- NHYQ FREE-FLOATING LOADER SCREEN (No Card / Dynamic Typewriter & Motion)
+--==================================================
+
+local LOADER_BG_IMAGE = "rbxassetid://112640050525501"
+local LOADER_TITLE = "NHYQ"
+local LOADER_SUBHEADER = "منور السكربت"
+local LOADER_CREDITS = "by گلر shs09qp23"
+local SKIP_UNLOCK_PERCENT = 30
+
+local function createLoaderObj(class, props, parent)
+	local obj = Instance.new(class)
+	for k, v in pairs(props) do
+		obj[k] = v
+	end
+	obj.Parent = parent
+	return obj
+end
+
+local function tweenLoader(obj, info, props)
+	local anim = TweenService:Create(obj, info, props)
+	anim:Play()
+	return anim
+end
+
+local LoaderFrame = createLoaderObj("Frame", {
+	Name = "LoaderFrame",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = Color3.fromRGB(4, 4, 7),
+	BackgroundTransparency = 0,
+	BorderSizePixel = 0,
+	ClipsDescendants = true,
+	ZIndex = 1000
+}, ScreenGui)
+
+local LoaderBgImage = createLoaderObj("ImageLabel", {
+	Name = "LoaderBgImage",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromScale(1.08, 1.08),
+	Position = UDim2.fromScale(0.5, 0.5),
+	BackgroundTransparency = 1,
+	Image = LOADER_BG_IMAGE,
+	ImageTransparency = 0.14,
+	ScaleType = Enum.ScaleType.Stretch,
+	ZIndex = 1000
+}, LoaderFrame)
+
+local DarkVignette = createLoaderObj("Frame", {
+	Name = "DarkVignette",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = Color3.fromRGB(6, 5, 9),
+	BackgroundTransparency = 0.38,
+	BorderSizePixel = 0,
+	ZIndex = 1001
+}, LoaderFrame)
+
+createLoaderObj("UIGradient", {
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 4, 8)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(6, 6, 10)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(32, 4, 12))
+	}),
+	Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.22),
+		NumberSequenceKeypoint.new(0.5, 0.44),
+		NumberSequenceKeypoint.new(1, 0.18)
+	}),
+	Rotation = 90
+}, DarkVignette)
+
+local CrimsonAura = createLoaderObj("Frame", {
+	Name = "CrimsonAura",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.44),
+	Size = UDim2.fromOffset(440, 220),
+	BackgroundColor3 = Color3.fromRGB(225, 22, 44),
+	BackgroundTransparency = 0.89,
+	BorderSizePixel = 0,
+	ZIndex = 1001
+}, LoaderFrame)
+
+createLoaderObj("UICorner", { CornerRadius = UDim.new(1, 0) }, CrimsonAura)
+
+local ShakeHolder = createLoaderObj("Frame", {
+	Name = "ShakeHolder",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	ZIndex = 1002
+}, LoaderFrame)
+
+local SubHeader = createLoaderObj("TextLabel", {
+	Name = "SubHeader",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.new(0, 440, 0, 38),
+	Position = UDim2.new(0.5, 0, 0.35, -52),
+	BackgroundTransparency = 1,
+	TextColor3 = Color3.fromRGB(242, 242, 248),
+	TextTransparency = 0,
+	TextSize = 23,
+	Font = Enum.Font.GothamBold,
+	Text = "",
+	ZIndex = 1003
+}, ShakeHolder)
+
+createLoaderObj("UIStroke", {
+	Color = Color3.fromRGB(0, 0, 0),
+	Thickness = 1.6,
+	Transparency = 0.25
+}, SubHeader)
+
+local RightCrown = createLoaderObj("TextLabel", {
+	Name = "RightCrown",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(52, 52),
+	Position = UDim2.new(0.5, 165, 0.4, 24),
+	Rotation = 20,
+	BackgroundTransparency = 1,
+	Text = "👑",
+	TextSize = 36,
+	TextTransparency = 1,
+	ZIndex = 1003
+}, ShakeHolder)
+
+local LeftCrown = createLoaderObj("TextLabel", {
+	Name = "LeftCrown",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(52, 52),
+	Position = UDim2.new(0.5, -165, 0.4, 24),
+	Rotation = -20,
+	BackgroundTransparency = 1,
+	Text = "👑",
+	TextSize = 36,
+	TextTransparency = 1,
+	ZIndex = 1003
+}, ShakeHolder)
+
+local TitleLabel = createLoaderObj("TextLabel", {
+	Name = "TitleLabel",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.new(0, 440, 0, 92),
+	Position = UDim2.new(0.5, 0, 0.37, 30),
+	BackgroundTransparency = 1,
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextTransparency = 1,
+	TextSize = 64,
+	Font = Enum.Font.GothamBlack,
+	Text = LOADER_TITLE,
+	ZIndex = 1004
+}, ShakeHolder)
+
+createLoaderObj("UIGradient", {
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 95, 110)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 16, 38)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(160, 0, 20))
+	}),
+	Rotation = 90
+}, TitleLabel)
+
+createLoaderObj("UIStroke", {
+	Color = Color3.fromRGB(10, 0, 4),
+	Thickness = 2.6,
+	Transparency = 0.2
+}, TitleLabel)
+
+local UnderLine = createLoaderObj("Frame", {
+	Name = "UnderLine",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(0, 3),
+	Position = UDim2.new(0.5, 0, 0.4, 76),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BorderSizePixel = 0,
+	ZIndex = 1003
+}, ShakeHolder)
+
+createLoaderObj("UIGradient", {
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 45, 65)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 45, 65))
+	})
+}, UnderLine)
+
+local StageLabel = createLoaderObj("TextLabel", {
+	Name = "StageLabel",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.new(0, 380, 0, 22),
+	Position = UDim2.new(0.5, 0, 0.5, 22),
+	BackgroundTransparency = 1,
+	TextColor3 = Color3.fromRGB(195, 195, 212),
+	TextTransparency = 1,
+	TextSize = 12,
+	Font = Enum.Font.GothamBold,
+	Text = "INITIALIZING ENGINE",
+	ZIndex = 1003
+}, ShakeHolder)
+
+createLoaderObj("UIStroke", {
+	Color = Color3.fromRGB(0, 0, 0),
+	Thickness = 1.2,
+	Transparency = 0.35
+}, StageLabel)
+
+local PercentLabel = createLoaderObj("TextLabel", {
+	Name = "PercentLabel",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.new(0, 240, 0, 30),
+	Position = UDim2.new(0.5, 0, 0.5, 50),
+	BackgroundTransparency = 1,
+	TextColor3 = Color3.fromRGB(242, 242, 248),
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	Text = "Loading: 0%",
+	ZIndex = 1003
+}, ShakeHolder)
+
+createLoaderObj("UIStroke", {
+	Color = Color3.fromRGB(0, 0, 0),
+	Thickness = 1.2,
+	Transparency = 0.35
+}, PercentLabel)
+
+local BarBackground = createLoaderObj("Frame", {
+	Name = "BarBackground",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(356, 8),
+	Position = UDim2.new(0.5, 0, 0.5, 85),
+	BackgroundColor3 = Color3.fromRGB(18, 18, 24),
+	BorderSizePixel = 0,
+	ClipsDescendants = true,
+	ZIndex = 1003
+}, ShakeHolder)
+
+createLoaderObj("UICorner", { CornerRadius = UDim.new(1, 0) }, BarBackground)
+createLoaderObj("UIStroke", {
+	Color = Color3.fromRGB(255, 60, 80),
+	Thickness = 1,
+	Transparency = 0.65
+}, BarBackground)
+
+local FillBar = createLoaderObj("Frame", {
+	Name = "FillBar",
+	Size = UDim2.new(0, 0, 1, 0),
+	BackgroundColor3 = Color3.fromRGB(255, 35, 55),
+	BorderSizePixel = 0,
+	ClipsDescendants = true,
+	ZIndex = 1004
+}, BarBackground)
+
+createLoaderObj("UICorner", { CornerRadius = UDim.new(1, 0) }, FillBar)
+createLoaderObj("UIGradient", {
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(175, 10, 25)),
+		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 35, 55)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 120, 135))
+	})
+}, FillBar)
+
+local BarShimmer = createLoaderObj("Frame", {
+	Name = "BarShimmer",
+	Size = UDim2.new(0.35, 0, 1, 0),
+	Position = UDim2.new(-0.35, 0, 0, 0),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BackgroundTransparency = 0.45,
+	BorderSizePixel = 0,
+	ZIndex = 1005
+}, FillBar)
+
+local Credits = createLoaderObj("TextLabel", {
+	Name = "Credits",
+	Size = UDim2.new(0, 260, 0, 30),
+	Position = UDim2.new(0, 20, 1, -40),
+	BackgroundTransparency = 1,
+	TextColor3 = Color3.fromRGB(170, 170, 188),
+	TextSize = 14,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Text = LOADER_CREDITS,
+	ZIndex = 1003
+}, LoaderFrame)
+
+local SkipButton = createLoaderObj("TextButton", {
+	Name = "SkipButton",
+	Size = UDim2.fromOffset(152, 44),
+	Position = UDim2.new(0, 20, 1, -96),
+	BackgroundColor3 = Color3.fromRGB(20, 12, 16),
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	Text = "  ⏭ تخطي",
+	TextSize = 15,
+	Font = Enum.Font.GothamBold,
+	AutoButtonColor = false,
+	Visible = false,
+	ZIndex = 1004
+}, LoaderFrame)
+
+createLoaderObj("UICorner", { CornerRadius = UDim.new(0, 12) }, SkipButton)
+local skipStroke = createLoaderObj("UIStroke", {
+	Color = Color3.fromRGB(255, 45, 65),
+	Thickness = 1.5,
+	Transparency = 0.25
+}, SkipButton)
+
+SkipButton.MouseEnter:Connect(function()
+	tweenLoader(SkipButton, TweenInfo.new(0.16), { BackgroundColor3 = Color3.fromRGB(190, 20, 38) })
+	tweenLoader(skipStroke, TweenInfo.new(0.16), { Transparency = 0, Thickness = 2 })
+end)
+
+SkipButton.MouseLeave:Connect(function()
+	tweenLoader(SkipButton, TweenInfo.new(0.16), { BackgroundColor3 = Color3.fromRGB(20, 12, 16) })
+	tweenLoader(skipStroke, TweenInfo.new(0.16), { Transparency = 0.25, Thickness = 1.5 })
+end)
+
+local function ShakeScreen()
+	local duration = 0.14
+	local elapsed = 0
+	local conn
+	conn = RunService.RenderStepped:Connect(function(dt)
+		elapsed += dt
+		if elapsed >= duration then
+			ShakeHolder.Position = UDim2.fromOffset(0, 0)
+			conn:Disconnect()
+		else
+			local strength = 3.8 * (1 - (elapsed / duration))
+			ShakeHolder.Position = UDim2.fromOffset(
+				math.round(math.random(-strength, strength)),
+				math.round(math.random(-strength, strength))
+			)
+		end
+	end)
+end
+
+local function typeLoaderText(label, fullText, delayPerChar, isDoneFn)
+	local chars = {}
+	for _, code in utf8.codes(fullText) do
+		table.insert(chars, utf8.char(code))
+	end
+	for i = 1, #chars do
+		if isDoneFn() then return end
+		label.Text = table.concat(chars, "", 1, i) .. "▌"
+		task.wait(delayPerChar)
+	end
+	if not isDoneFn() then
+		label.Text = fullText
+	end
+end
+
+--==================================================
+-- WELCOME BANNER (MODERN LUXURY NOTIFICATION STYLE)
+--==================================================
+
+local WelcomeBanner = Instance.new("Frame")
+WelcomeBanner.Name = "WelcomeBanner"
+WelcomeBanner.Size = UDim2.new(0, 360, 0, 75)
+WelcomeBanner.AnchorPoint = Vector2.new(0.5, 0)
+WelcomeBanner.Position = UDim2.new(0.5, 0, 0, -90)
+WelcomeBanner.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+WelcomeBanner.BackgroundTransparency = 0.15
+WelcomeBanner.BorderSizePixel = 0
+WelcomeBanner.ZIndex = 1400
+WelcomeBanner.Parent = ScreenGui
+
+local BannerCorner = Instance.new("UICorner")
+BannerCorner.CornerRadius = UDim.new(0, 14)
+BannerCorner.Parent = WelcomeBanner
+
+local BannerStroke = Instance.new("UIStroke")
+BannerStroke.Color = Color3.fromRGB(255, 50, 50)
+BannerStroke.Thickness = 2
+BannerStroke.Parent = WelcomeBanner
+
+local BannerGradient = Instance.new("UIGradient")
+BannerGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 50, 50)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(150, 20, 20)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 50, 50))
+}
+BannerGradient.Rotation = 45
+BannerGradient.Parent = BannerStroke
+
+coroutine.wrap(function()
+    while BannerStroke.Parent do
+        BannerGradient.Rotation = (BannerGradient.Rotation + 3) % 360
+        RunService.RenderStepped:Wait()
+    end
+end)()
+
+local BannerIcon = Instance.new("TextLabel")
+BannerIcon.Size = UDim2.new(0, 45, 0, 45)
+BannerIcon.Position = UDim2.new(0, 12, 0.5, -22.5)
+BannerIcon.BackgroundTransparency = 1
+BannerIcon.Text = "👑"
+BannerIcon.TextSize = 28
+BannerIcon.ZIndex = 1401
+BannerIcon.Parent = WelcomeBanner
+
+local BannerText = Instance.new("TextLabel")
+BannerText.Size = UDim2.new(1, -70, 1, 0)
+BannerText.Position = UDim2.new(0, 65, 0, 0)
+BannerText.BackgroundTransparency = 1
+BannerText.Text = "منور سكربت كلان NHYQ"
+BannerText.TextColor3 = Color3.fromRGB(255, 255, 255)
+BannerText.TextSize = 16
+BannerText.Font = Enum.Font.FredokaOne
+BannerText.TextXAlignment = Enum.TextXAlignment.Left
+BannerText.TextYAlignment = Enum.TextYAlignment.Center
+BannerText.ZIndex = 1401
+BannerText.Parent = WelcomeBanner
+
+--==================================================
+-- SOUND SYSTEM (Click Sound)
+--==================================================
+
+local ClickSound = Instance.new("Sound")
+ClickSound.SoundId = "rbxassetid://6895079853"
+ClickSound.Volume = 1.5
+ClickSound.Parent = SoundService
+
+local function BindClick(button, callback)
+    button.Activated:Connect(function()
+        callback()
+    end)
+end
+
+--==================================================
+-- HORIZON CRIMSON HUB UI SYSTEM (Dark Mystery Menu Gradient + 5s Sheen + Top Tabs + Single-Tap EXECUTE + Independent Persistent AUTO EXECUTE)
+--==================================================
+
+local RED_SPECTRUM_THEME = {
+	Void = Color3.fromRGB(7, 2, 4),
+	RedScarlet = Color3.fromRGB(115, 10, 24),
+	RedCrimson = Color3.fromRGB(78, 6, 16),
+	RedEmber = Color3.fromRGB(132, 22, 18),
+	RedWine = Color3.fromRGB(28, 3, 9),
+	SubSurface = Color3.fromRGB(13, 3, 6),
+	CardOff = Color3.fromRGB(24, 5, 10),
+	CardPulse = Color3.fromRGB(110, 12, 26),
+	ExecIdle = Color3.fromRGB(48, 8, 18),
+	ExecFlash = Color3.fromRGB(190, 24, 48),
+	AutoIdle = Color3.fromRGB(22, 4, 10),
+	AutoActive = Color3.fromRGB(255, 198, 72),
+	GoldAccent = Color3.fromRGB(255, 198, 72),
+	WhiteSheen = Color3.fromRGB(255, 235, 240),
+	TextPrimary = Color3.fromRGB(242, 235, 238),
+	TextSecondary = Color3.fromRGB(190, 155, 165),
+	BorderGlow = Color3.fromRGB(165, 24, 42),
+	BorderSubtle = Color3.fromRGB(68, 12, 22),
+	StatusOk = Color3.fromRGB(45, 195, 120),
+	StatusWarn = Color3.fromRGB(225, 155, 45)
+}
+
+local Configs_HUB = { 
+  Cor_Hub = Color3.fromRGB(7, 2, 4), 
+  Cor_Options = Color3.fromRGB(24, 5, 10), 
+  Cor_Stroke = Color3.fromRGB(165, 24, 42), 
+  Cor_Text = Color3.fromRGB(242, 235, 238), 
+  Corner_Radius = UDim.new(0, 12), 
+  Text_Font = Enum.Font.FredokaOne 
+}
+
+local function Create(instance, parent, props)
+  local new = Instance.new(instance)
+  if props then
+    for prop, value in pairs(props) do
+      new[prop] = value
+    end
+  end
+  new.Parent = parent
+  return new
+end
+
+local function SetProps(instance, props)
+  if instance and props then
+    for prop, value in pairs(props) do
+      instance[prop] = value
+    end
+  end
+  return instance
+end
+
+local function Corner(parent, props)
+  local new = Create("UICorner", parent)
+  new.CornerRadius = Configs_HUB.Corner_Radius
+  if props then SetProps(new, props) end
+  return new
+end
+
+local function Stroke(parent, props)
+  local new = Create("UIStroke", parent)
+  new.Color = RED_SPECTRUM_THEME.BorderGlow
+  new.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+  new.Thickness = 1.5
+  new.Transparency = 0.25
+  if props then SetProps(new, props) end
+  return new
+end
+
+local function MakeDraggableCustom(gui)
+  local dragging, dragInput, dragStart, startPos
+  gui.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+      dragging = true
+      dragStart = input.Position
+      startPos = gui.Position
+
+      input.Changed:Connect(function()
+        if input.UserInputState == Enum.UserInputState.End then dragging = false end
+      end)
+    end
+  end)
+
+  gui.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+      dragInput = input
+    end
+  end)
+
+  _U.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+      local delta = input.Position - dragStart
+      gui.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+  end)
+end
+
+-- زر الفتح والإغلاق العلوي المربع بالصورة المخصصة
+local ToggleButton = Create("ImageButton", ScreenGui, {
+  Name = "NHYQ_ToggleButton",
+  Size = UDim2.new(0, 56, 0, 56),
+  Position = UDim2.new(0, 14, 0, 62),
+  BackgroundColor3 = RED_SPECTRUM_THEME.Void,
+  AutoButtonColor = false,
+  Image = CUSTOM_IMAGE,
+  ImageColor3 = Color3.fromRGB(220, 200, 205),
+  ScaleType = Enum.ScaleType.Crop,
+  Active = true,
+  Visible = false,
+  ZIndex = 5000
+})
+Corner(ToggleButton, {CornerRadius = UDim.new(0, 13)})
+Create("UIStroke", ToggleButton, {
+    Color = RED_SPECTRUM_THEME.BorderGlow,
+    Thickness = 1.8,
+    Transparency = 0.25
+})
+MakeDraggableCustom(ToggleButton)
+
+-- نافذة الهب الرئيسية بنفس لون القائمة الغامقة الغامضة
+local Menu = Create("Frame", ScreenGui, {
+    Name = "NHYQ_MainHub",
+    BackgroundColor3 = Color3.new(1, 1, 1),
+    Position = UDim2.new(0.5, -300, 0.5, -180),
+    Active = true,
+    ClipsDescendants = true,
+    Visible = false,
+    Size = UDim2.new(0, 600, 0, 360),
+    ZIndex = 3000
+})
+Corner(Menu, {CornerRadius = UDim.new(0, 20)})
+Stroke(Menu, {
+    Color = RED_SPECTRUM_THEME.BorderGlow,
+    Thickness = 1.5,
+    Transparency = 0.3
+})
+MakeDraggableCustom(Menu)
+
+local mainGrad = Instance.new("UIGradient")
+mainGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, RED_SPECTRUM_THEME.RedScarlet),
+	ColorSequenceKeypoint.new(0.35, RED_SPECTRUM_THEME.RedEmber),
+	ColorSequenceKeypoint.new(0.7, RED_SPECTRUM_THEME.RedCrimson),
+	ColorSequenceKeypoint.new(1, RED_SPECTRUM_THEME.RedWine)
+})
+mainGrad.Rotation = 135
+mainGrad.Parent = Menu
+
+-- طبقة تعتيم خفيفة لزيادة الغموض
+Create("Frame", Menu, {
+	Name = "MysteryShadowLayer",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = RED_SPECTRUM_THEME.Void,
+	BackgroundTransparency = 0.32,
+	BorderSizePixel = 0,
+	ZIndex = 3001
+})
+
+-- طبقة اللمعة القطرية (فورية عند الفتح ثم كل 5 ثواني)
+local sheenOverlay = Instance.new("Frame")
+sheenOverlay.Name = "DiagonalWhiteSheen"
+sheenOverlay.Size = UDim2.new(0, 135, 2.4, 0)
+sheenOverlay.Position = UDim2.new(-0.35, 0, -0.7, 0)
+sheenOverlay.Rotation = 35
+sheenOverlay.BackgroundColor3 = RED_SPECTRUM_THEME.WhiteSheen
+sheenOverlay.BackgroundTransparency = 0.86
+sheenOverlay.BorderSizePixel = 0
+sheenOverlay.ZIndex = 4500
+sheenOverlay.Parent = Menu
+
+local sheenGrad = Instance.new("UIGradient")
+sheenGrad.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.35, 0.55),
+	NumberSequenceKeypoint.new(0.5, 0.28),
+	NumberSequenceKeypoint.new(0.65, 0.55),
+	NumberSequenceKeypoint.new(1, 1)
+})
+sheenGrad.Rotation = 90
+sheenGrad.Parent = sheenOverlay
+
+local function triggerWhiteSheen()
+	if not Menu.Visible then return end
+	sheenOverlay.Position = UDim2.new(-0.35, 0, -0.7, 0)
+	local sweep = TweenService:Create(
+		sheenOverlay,
+		TweenInfo.new(1.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+		{ Position = UDim2.new(1.25, 0, 0.35, 0) }
+	)
+	sweep:Play()
+end
+
+task.spawn(function()
+	while ScreenGui.Parent do
+		while (not Menu.Visible) and ScreenGui.Parent do
+			task.wait(0.05)
+		end
+		if not ScreenGui.Parent then return end
+		task.wait(0.15)
+		triggerWhiteSheen()
+		local elapsedSheen = 0
+		while Menu.Visible and ScreenGui.Parent do
+			task.wait(0.1)
+			elapsedSheen += 0.1
+			if elapsedSheen >= SHEEN_INTERVAL_SECONDS then
+				elapsedSheen = 0
+				triggerWhiteSheen()
+			end
+		end
+	end
+end)
+
+-- الهيدر العلوي
+local TopBar = Create("Frame", Menu, {
+    BackgroundColor3 = RED_SPECTRUM_THEME.SubSurface,
+    BackgroundTransparency = 0.35,
+    Position = UDim2.new(0, 10, 0, 10),
+    Size = UDim2.new(1, -20, 0, 44),
+    BorderSizePixel = 0,
+    Visible = true,
+    ZIndex = 3003
+})
+Corner(TopBar, {CornerRadius = UDim.new(0, 12)})
+Create("UIStroke", TopBar, {
+    Color = RED_SPECTRUM_THEME.BorderSubtle,
+    Thickness = 1.1,
+    Transparency = 0.35
+})
+
+Create("TextLabel", TopBar, {
+    Size = UDim2.new(0.58, 0, 0, 20),
+    Position = UDim2.new(0, 12, 0, 4),
+    TextColor3 = Configs_HUB.Cor_Text,
+    Font = Configs_HUB.Text_Font,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Text = "سكربت كلان NHYQ",
+    TextSize = 15,
+    BackgroundTransparency = 1,
+    ZIndex = 3004
+})
+
+local statsLabel = Create("TextLabel", TopBar, {
+    Size = UDim2.new(0.58, 0, 0, 16),
+    Position = UDim2.new(0, 12, 0, 24),
+    TextColor3 = RED_SPECTRUM_THEME.StatusOk,
+    Font = Enum.Font.Code,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Text = "FPS: 60 | PING: 0ms",
+    TextSize = 10,
+    BackgroundTransparency = 1,
+    ZIndex = 3004
+})
+
+local fpsElapsed = 0
+local fpsFrames = 0
+RunService.RenderStepped:Connect(function(dt)
+	fpsElapsed += dt
+	fpsFrames += 1
+	mainGrad.Rotation = 135 + math.sin(os.clock() * 0.75) * 20
+
+	if fpsElapsed >= 0.45 then
+		local currentFps = math.round(fpsFrames / fpsElapsed)
+		fpsFrames = 0
+		fpsElapsed = 0
+
+		local pingStat = Stats.Network.ServerStatsItem:FindFirstChild("Data Ping")
+		local ping = pingStat and math.round(pingStat:GetValue()) or 0
+		statsLabel.Text = string.format("FPS: %d | PING: %dms", currentFps, ping)
+		statsLabel.TextColor3 = (ping > 180 or currentFps < 30) and RED_SPECTRUM_THEME.StatusWarn or RED_SPECTRUM_THEME.StatusOk
+	end
+end)
+
+-- زر إغلاق القائمة (X)
+local CloseHubBtn = Create("TextButton", TopBar, {
+    Size = UDim2.new(0, 30, 0, 30),
+    Position = UDim2.new(1, -38, 0.5, -15),
+    BackgroundColor3 = RED_SPECTRUM_THEME.CardOff,
+    Text = "×",
+    TextColor3 = RED_SPECTRUM_THEME.TextPrimary,
+    TextSize = 18,
+    Font = Enum.Font.GothamBold,
+    ZIndex = 3005
+})
+Corner(CloseHubBtn, {CornerRadius = UDim.new(0, 9)})
+local cbStroke = Create("UIStroke", CloseHubBtn)
+cbStroke.Color = RED_SPECTRUM_THEME.BorderGlow
+cbStroke.Thickness = 1.15
+
+local IsMenuOpen = true
+BindClick(ToggleButton, function()
+    ClickSound:Play()
+    IsMenuOpen = not IsMenuOpen
+    Menu.Visible = IsMenuOpen
+end)
+
+BindClick(CloseHubBtn, function()
+    ClickSound:Play()
+    IsMenuOpen = false
+    Menu.Visible = false
+end)
+
+-- شريط التبويبات العلوي داخل القائمة
+local ScrollBar = Create("ScrollingFrame", Menu, {
+    Size = UDim2.new(1, -20, 0, 42),
+    Position = UDim2.new(0, 10, 0, 60),
+    CanvasSize = UDim2.new(),
+    ScrollingDirection = Enum.ScrollingDirection.X,
+    AutomaticCanvasSize = Enum.AutomaticSize.X,
+    BackgroundColor3 = RED_SPECTRUM_THEME.SubSurface,
+    BackgroundTransparency = 0.35,
+    ScrollBarThickness = 2,
+    ScrollBarImageColor3 = RED_SPECTRUM_THEME.BorderGlow,
+    ZIndex = 3003
+})
+Corner(ScrollBar, {CornerRadius = UDim.new(0, 12)})
+Create("UIStroke", ScrollBar, {
+    Color = RED_SPECTRUM_THEME.BorderSubtle,
+    Thickness = 1.15,
+    Transparency = 0.35
+})
+Create("UIPadding", ScrollBar, {
+    PaddingLeft = UDim.new(0, 8),
+    PaddingRight = UDim.new(0, 8),
+    PaddingTop = UDim.new(0, 5),
+    PaddingBottom = UDim.new(0, 5)
+})
+Create("UIListLayout", ScrollBar, {
+    FillDirection = Enum.FillDirection.Horizontal,
+    Padding = UDim.new(0, 7),
+    VerticalAlignment = Enum.VerticalAlignment.Center
+})
+
+-- منطقة المحتوى أسفل التبويبات العلوية
+local Containers = Create("Frame", Menu, {
+    Size = UDim2.new(1, -20, 1, -118),
+    Position = UDim2.new(0, 10, 0, 108),
+    BackgroundColor3 = RED_SPECTRUM_THEME.SubSurface,
+    BackgroundTransparency = 0.4,
+    ZIndex = 3003
+})
+Corner(Containers, {CornerRadius = UDim.new(0, 14)})
+Create("UIStroke", Containers, {
+    Color = RED_SPECTRUM_THEME.BorderSubtle,
+    Thickness = 1.15,
+    Transparency = 0.4
+})
+
+local firstVisible = true
+local tabButtonsList = {}
+
+local function MakeTab(TabName)
+    local Frame = Create("Frame", ScrollBar, {
+        Size = UDim2.new(0, 126, 0, 30),
+        BackgroundColor3 = firstVisible and RED_SPECTRUM_THEME.CardPulse or RED_SPECTRUM_THEME.CardOff,
+        ZIndex = 3004
+    })
+    Corner(Frame, {CornerRadius = UDim.new(0, 9)})
+    local tabStroke = Create("UIStroke", Frame, {
+        Color = RED_SPECTRUM_THEME.BorderGlow,
+        Thickness = 1.1,
+        Transparency = 0.25
+    })
+    
+    local TextButton = Create("TextButton", Frame, {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+        Text = "",
+        Active = true,
+        ZIndex = 3005
+    })
+    
+    Create("TextLabel", Frame, {
+        Size = UDim2.new(1, -8, 1, 0),
+        Position = UDim2.new(0, 4, 0, 0),
+        BackgroundTransparency = 1,
+        Font = Configs_HUB.Text_Font,
+        TextColor3 = Configs_HUB.Cor_Text,
+        TextSize = 11,
+        Text = TabName,
+        TextScaled = false,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        ZIndex = 3005
+    })
+    
+    local Container = Create("ScrollingFrame", Containers, {
+        Size = UDim2.new(1, 0, 1, 0),
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        CanvasSize = UDim2.new(),
+        BackgroundTransparency = 1,
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = RED_SPECTRUM_THEME.BorderGlow,
+        Visible = firstVisible,
+        ZIndex = 3004
+    })
+    
+    Create("UIPadding", Container, {
+        PaddingLeft = UDim.new(0, 10),
+        PaddingRight = UDim.new(0, 10),
+        PaddingTop = UDim.new(0, 10),
+        PaddingBottom = UDim.new(0, 10)
+    })
+    
+    Create("UIListLayout", Container, {
+        Padding = UDim.new(0, 8)
+    })
+
+    table.insert(tabButtonsList, { frame = Frame, container = Container, stroke = tabStroke })
+    
+    BindClick(TextButton, function()
+      ClickSound:Play()
+      for _, entry in ipairs(tabButtonsList) do
+        entry.container.Visible = (entry.container == Container)
+        TweenService:Create(entry.frame, TweenInfo.new(0.18), {
+            BackgroundColor3 = (entry.container == Container) and RED_SPECTRUM_THEME.CardPulse or RED_SPECTRUM_THEME.CardOff
+        }):Play()
+      end
+    end)
+    
+    firstVisible = false
+    return Container
+end
+
+-- زر بطاقة سكربت بصورة مربعة كبيرة + EXECUTE بضغطة وحدة + AUTO EXECUTE مستقل ومحفوظ
+local function AddButtonToTab(tabContainer, buttonText, callback)
+    local btnContainer = Create("Frame", tabContainer, {
+        Size = UDim2.new(1, 0, 0, 68),
+        BackgroundColor3 = RED_SPECTRUM_THEME.CardOff,
+        BackgroundTransparency = 0.15,
+        ZIndex = 3005
+    })
+    Corner(btnContainer, {CornerRadius = UDim.new(0, 12)})
+    local rStroke = Create("UIStroke", btnContainer)
+    rStroke.Color = RED_SPECTRUM_THEME.BorderSubtle
+    rStroke.Thickness = 1.15
+    rStroke.Transparency = 0.22
+
+    local iconBox = Create("ImageLabel", btnContainer, {
+        Size = UDim2.new(0, 52, 0, 52),
+        Position = UDim2.new(0, 8, 0.5, -26),
+        BackgroundColor3 = RED_SPECTRUM_THEME.Void,
+        BorderSizePixel = 0,
+        Image = CUSTOM_IMAGE,
+        ScaleType = Enum.ScaleType.Crop,
+        ZIndex = 3006
+    })
+    Corner(iconBox, {CornerRadius = UDim.new(0, 10)})
+    local iconStroke = Create("UIStroke", iconBox, {
+        Color = RED_SPECTRUM_THEME.BorderSubtle,
+        Thickness = 1.35,
+        Transparency = 0.2
+    })
+    
+    Create("TextLabel", btnContainer, {
+        Size = UDim2.new(1, -186, 1, -12),
+        Position = UDim2.new(0, 68, 0, 6),
+        BackgroundTransparency = 1,
+        Text = buttonText,
+        Font = Configs_HUB.Text_Font,
+        TextColor3 = Configs_HUB.Cor_Text,
+        TextSize = 12,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 3006
+    })
+
+    local execBtn = Create("TextButton", btnContainer, {
+        Size = UDim2.new(0, 106, 0, 26),
+        Position = UDim2.new(1, -114, 0, 8),
+        BackgroundColor3 = RED_SPECTRUM_THEME.ExecIdle,
+        AutoButtonColor = false,
+        Text = "EXECUTE",
+        Font = Enum.Font.GothamBlack,
+        TextSize = 10,
+        TextColor3 = RED_SPECTRUM_THEME.TextPrimary,
+        ZIndex = 3006
+    })
+    Corner(execBtn, {CornerRadius = UDim.new(0, 8)})
+    local execStroke = Create("UIStroke", execBtn, {
+        Color = RED_SPECTRUM_THEME.BorderGlow,
+        Thickness = 1.1,
+        Transparency = 0.25
+    })
+
+    local autoExecBtn = Create("TextButton", btnContainer, {
+        Size = UDim2.new(0, 106, 0, 22),
+        Position = UDim2.new(1, -114, 0, 38),
+        BackgroundColor3 = RED_SPECTRUM_THEME.AutoIdle,
+        AutoButtonColor = false,
+        Text = "AUTO EXECUTE",
+        Font = Enum.Font.GothamBold,
+        TextSize = 9,
+        TextColor3 = RED_SPECTRUM_THEME.TextSecondary,
+        ZIndex = 3006
+    })
+    Corner(autoExecBtn, {CornerRadius = UDim.new(0, 7)})
+    local autoStroke = Create("UIStroke", autoExecBtn, {
+        Color = RED_SPECTRUM_THEME.BorderSubtle,
+        Thickness = 1,
+        Transparency = 0.3
+    })
+
+    local autoEnabled = (savedAutoMap[buttonText] == true)
+    local pulseToken = 0
+
+    local function pulseExecutionFeedback()
+        pulseToken += 1
+        local currentToken = pulseToken
+        execBtn.Text = "EXECUTED"
+
+        TweenService:Create(btnContainer, TweenInfo.new(0.14), {
+            BackgroundColor3 = RED_SPECTRUM_THEME.CardPulse
+        }):Play()
+        TweenService:Create(rStroke, TweenInfo.new(0.14), {
+            Color = RED_SPECTRUM_THEME.WhiteSheen,
+            Thickness = 1.75,
+            Transparency = 0.1
+        }):Play()
+        TweenService:Create(iconStroke, TweenInfo.new(0.14), {
+            Color = RED_SPECTRUM_THEME.WhiteSheen,
+            Thickness = 2
+        }):Play()
+        TweenService:Create(execBtn, TweenInfo.new(0.14), {
+            BackgroundColor3 = RED_SPECTRUM_THEME.ExecFlash,
+            TextColor3 = RED_SPECTRUM_THEME.TextPrimary
+        }):Play()
+        TweenService:Create(execStroke, TweenInfo.new(0.14), {
+            Color = RED_SPECTRUM_THEME.WhiteSheen
+        }):Play()
+
+        task.delay(0.45, function()
+            if currentToken ~= pulseToken then return end
+            execBtn.Text = "EXECUTE"
+            TweenService:Create(btnContainer, TweenInfo.new(0.22), {
+                BackgroundColor3 = RED_SPECTRUM_THEME.CardOff
+            }):Play()
+            TweenService:Create(rStroke, TweenInfo.new(0.22), {
+                Color = RED_SPECTRUM_THEME.BorderSubtle,
+                Thickness = 1.15,
+                Transparency = 0.22
+            }):Play()
+            TweenService:Create(iconStroke, TweenInfo.new(0.22), {
+                Color = RED_SPECTRUM_THEME.BorderSubtle,
+                Thickness = 1.35
+            }):Play()
+            TweenService:Create(execBtn, TweenInfo.new(0.22), {
+                BackgroundColor3 = RED_SPECTRUM_THEME.ExecIdle,
+                TextColor3 = RED_SPECTRUM_THEME.TextPrimary
+            }):Play()
+            TweenService:Create(execStroke, TweenInfo.new(0.22), {
+                Color = RED_SPECTRUM_THEME.BorderGlow
+            }):Play()
+        end)
+    end
+
+    local function refreshAutoVisuals()
+        TweenService:Create(autoExecBtn, TweenInfo.new(0.2), {
+            BackgroundColor3 = autoEnabled and RED_SPECTRUM_THEME.AutoActive or RED_SPECTRUM_THEME.AutoIdle,
+            TextColor3 = autoEnabled and RED_SPECTRUM_THEME.Void or RED_SPECTRUM_THEME.TextSecondary
+        }):Play()
+        TweenService:Create(autoStroke, TweenInfo.new(0.2), {
+            Color = autoEnabled and RED_SPECTRUM_THEME.GoldAccent or RED_SPECTRUM_THEME.BorderSubtle
+        }):Play()
+        autoExecBtn.Text = autoEnabled and "AUTO EXEC: ON" or "AUTO EXECUTE"
+    end
+
+    local function runModuleOnce()
+        ClickSound:Play()
+        task.spawn(function()
+            pcall(callback)
+        end)
+        pulseExecutionFeedback()
+    end
+
+    BindClick(execBtn, function()
+        runModuleOnce()
+    end)
+
+    BindClick(autoExecBtn, function()
+        ClickSound:Play()
+        autoEnabled = not autoEnabled
+        savedAutoMap[buttonText] = autoEnabled and true or nil
+        saveAutoMap()
+        refreshAutoVisuals()
+    end)
+
+    refreshAutoVisuals()
+
+    table.insert(startupAutoRunners, function()
+        if savedAutoMap[buttonText] == true then
+            autoEnabled = true
+            refreshAutoVisuals()
+            task.spawn(function()
+                pcall(callback)
+            end)
         end
-        local function _rshift(v, n) return math.floor(v / (2 ^ n)) end
-        local function _lshift8(v, n) return (v * (2 ^ n)) % 256 end
-        local function _rrot(v, s)
-          local m = 2 ^ s
-          local lo = v % m
-          return ((v - lo) / m) + (lo * (2 ^ (8 - s)))
-        end
-        local Il69ce0_O_ll = "gStK4drR9QGC+vsb30FoVJAEpN7kc1TLmHPw86jOWZUnielfuyxha5BzY2qDI/XM"
-        local Il3f2cO__0ll = {}
-        for _i = 1, #Il69ce0_O_ll do Il3f2cO__0ll[_sbyte(Il69ce0_O_ll, _i)] = _i - 1 end
-        local Il631eIoOoIo = {219,117,198,238,41,37,128,163,79,20,5,166,170,47,53,30,66,77,113,88,206,220,97,57,232,235,118,36,161,144,150,191,112,22,23,237,3,16,203,148,71,164,11,226,8,35,154,179,114,239,233,67,52,61,132,158,13,210,141,83,78,212,75,39,38,200,42,214,162,60,134,136,46,125,2,252,243,96,138,100,40,51,120,63,175,189,124,135,194,253,180,143,227,183,225,172,17,181,242,110,105,84,102,207,201,149,240,231,73,89,139,65,229,93,80,185,116,44,250,196,218,182,94,246,255,209,173,217,169,123,76,28,156,119,4,176,122,165,27,190,167,254,129,204,34,247,1,104,192,146,211,91,205,54,221,155,159,33,18,216,152,177,228,184,202,168,115,236,131,195,130,208,222,9,234,10,249,24,90,153,171,187,21,85,19,12,178,58,142,56,26,111,101,160,248,151,103,32,188,64,186,193,86,82,215,70,43,251,49,241,174,25,50,121,29,140,126,109,157,133,106,98,137,95,245,107,72,81,69,230,45,55,108,15,213,223,0,59,62,48,224,87,147,31,68,14,7,92,197,127,244,99,145,199,6,74}
-        local Il0804OoI0I0 = {95,29,166,146,161,196,147,125,174,92,121,173,220,215,154,210,203,31,16,13,61,163,65,119,78,222,137,128,223,175,120,135,83,84,132,8,57,212,68,183,87,96,164,103,230,199,74,106,49,41,251,94,159,14,170,37,195,15,188,75,214,158,185,186,22,244,149,177,0,168,225,193,182,67,209,184,54,46,231,252,194,150,85,80,107,236,43,134,187,245,179,62,249,36,228,5,50,123,66,242,18,99,110,113,59,145,180,76,56,153,181,33,71,189,206,38,142,198,155,124,247,221,97,253,47,64,197,55,126,219,144,169,240,165,108,248,20,7,229,53,192,211,141,116,157,202,3,19,148,213,241,235,30,26,224,129,60,25,32,11,117,226,48,88,2,63,205,246,81,160,4,237,111,171,232,152,130,34,143,133,101,89,234,208,172,42,239,190,201,138,44,69,77,243,178,233,52,9,28,218,127,140,102,191,23,227,136,82,167,35,6,40,73,204,162,45,58,86,105,70,122,254,115,207,72,100,112,1,216,250,139,51,200,131,39,21,255,151,17,90,114,98,217,118,27,104,109,10,12,176,156,238,79,24,91,93}
-        local _V5274Olll1II0 = {[77]="lSv7ZSjRvXGIoQ4MlXShfjBToePvhUu8KMFIwbKlgFVfRSRjHHgIwvLu5IiFhLl3bWRUOYsT82Q7cNlQKoo+nf2+bBprZBOga23b1cfi6idGNpoyZj4Aa49kX4bMJDG+TH",[248]="0qsujoO6r5q4/3cc9Lx15tI9XX853bAde2pK0a6EMo2kPkjCXOe0yU4jsYu+goljch0OQJSBveYrbWYHkPkXzezCj9D9aekydy+4gCEjXgTxUkeIfYoLcPWmpuWmi7Ow42",[300]="plUZ9D0DKyLSTIvocWn0ZK5TawpS6/1ao5imm23J/+pJiewSRvMijGJBnQwD/WgUxgEwK+naE+0QPiPMm/Aj2ofWDotpGcKA6fzOU8PY7hoJXOvSTG+0Fj7fc1u0WhfTNu",[231]="7lb85JGBjR8/e3lva+r3tOgoTlxrj9OceYUk6GPymRz76vBCSILCD+g9W1aiHm5AemVQYlIF11HWexjO2Xb1HXIhKS4WZMIKz69qc3xqfxMRAg4W9gXswxn6lJF8Qd+4HX",[217]="loHeTP8IkzNOYrJJ2dMvncImghIGOA1Q5z1W1uBtMX41ypJVAwyy85cjXX2iksIpGTBiaOEGSKwqD+i3VM0kRu7WxTQhp3STAnxGMKnkV3GJu37Y5idLziaf3bdct/kDng",[24]="AyQf/IQih5GUW8/Tt9E8srQtlb6ejzZ75/fFo4gN+EGlNxCrGuhPIsbU2rwu+7VZbBi+TE2VwPnNl+2zy+v4fvM92pNDETZaxjdYZnYYcr7FFsramTs4SdDuEm9jHLhHB6",[210]="wqngd/v731HmcGmoA1mgndAvkkeoD3mVr0jE8PnIRaqLFE2rnWWjdZ/wxDVeoAQXUUxRAgtn/IIz4nXFJenJyt1S4LEZs4Zb2aIy9C3OJyg3ejWovjeiTzxzpROncaOHkD",[166]="qZGPvJde1b+MuAcFfyIw6+jt7a8Q1UxO/USVzkQ+PcpXW5U4i/bP3qxEuX7ApYcRsT9JBcGXsCY+b5qNRuF7mMSMDl947qBUYCpu+4TaVKJ+ZNUcB7LGf2UpBdqSkamC+T",[38]="qrIl8FAe0bmPZSmeDtPxzw84sh8DMiMpEHjUjkTkpxb0GfqGsc2MfNdQ7BBH4oizMbog7xaqEs2ymx8eKGEtKb5qXlcwKnQtuq01hbXQ8KsOv8VcRRu/qpuPvfgUk0Z/9b",[69]="v/jA7Tj07rKXa6K70kS/iNeSWNsbbVPUxAcmHfC+8E5NjPgwlSFFSm9mBNYOWmQRkeDxZ28qTjYOzEUSIxttGXt9pTw7HpzlWHHhk+jvWyOyDowfHS8eoaq9enMJQFeKEc",[242]="JXtJZ9+AFQdiNPQPmigGOYKlqOxFQleLJsfNdKkAGpogvzzf/2LmkXRnUP9FPEbOLqBsQeabNj614qaQC0zi1mO0pWiF82x26xr2wEYWMpP2x5tzophF4oOirfnm+0Ger+",[323]="QbuDC1WRTy4VlOD4kMA6Vnx+N6SMeC7+BISDOOPOLeWGCRblCXLINSfPWGWKFCdAvMy26WKXsbPkM2tjlI1AazZ05vW0HZfjSiy3qzLCaX7+tLS0AvonFC8VIkN7uG9meh",[17]="Lk8LWnd4s1c60Efv1MIYqad7+J/KJ/5jLVQm14Zjo1wbClZjeuEpMmowuNGhMsc1IljY9om4SKzrmdgWEiLVSWtAhs4E+FSI899Zd71yISK8yHAAjVnNI+O90LD/JrltiI",[76]="SsJpHAjaOzz7EsEhXspWw2QzHzzgl16amZDyrz9E4531s3ky6/eICIrsOFbSn+U5qaZZGqVPTVTNRzqLzBt5a4yqXb77N4AapBkBqZ65Vt0l7ceuJ2Hi/wkSWgfYqps2bW",[156]="Y0cCJJ1VNMxpYPyY0elNQhr7iBjhwGGcgJC16DnzmNoLTRDDNadGK/KABFj4VoeJ8GzM9Den8aPMFlwqNWglm2JB5/NlbHQBnaXCwNdvxPlHchlZ87AXxiUMqYF1L4WbgL",[180]="ir/MhZHBTswVlePmWURM2zXG2crUl82tpVkcnUWknPQ4guQjJo3n8Zf2QwbiaX2p81SND9loKi1J0k5Zay6y6IojTwEWP9W9EtUb2pkaISOmmjx1UTKx+RFr+xf3NJtoZt",[252]="SgnpBwugPHTNnvzWkcjBxxXTznWHfrHubpkdOgHxs9ch1nAukOAGnVLv+GDuqa+vLakrvllTEk6YUl4RGqfR5iek6D4ZbuYgcGXkk0tJnzJzLF7Dqtssle+vTupMJJt8Yc",[35]="q+90MEsC3bgWfV1O/gmglTzaNd6a108cbX5prLRXlxBop8xLVjV5PKHAJjFWKddfH06jxG5cfkDIFLNlBE7knwOoph2qISbSA6oyO3vXOg0qW9+A7xGP//x1Teo03XQxHA",[140]="8G7sOtNWRQ+XHhT4bj715Lgm2hT/sxBiX5b9qvO+IpOdhfUqFTTZrvy8a38lVWItzuRsR18LqWL8FIbFQV9WGve3dCwD+3lQ91pJWLoBpeurtgepDWABLD6wqX8FIW3CCH",[272]="V9QQZrMiXbUFcgwJnbPYxmbzWacpbs79OKCB93ShUKl0B0+eWhxstugqqaT+i/HarEGCFqGXMF6lKZtOnmRgAEWuK+JA1ZdGFV8nbVYBBA6DCBH7n+lLai+t/NXUYeMrRJ",[3]="84p43FWSGsDKF8C84txOP0HUwYeHLo7EN8WJgapLTHqLOBmHZ39Ea2NUxjmqyxSQ/XoqM5OoVmZ4a8LKRf0fUqfWNXCqKywicxsDrGiqjyGovhdQSdUSWQHTZ9xVFgOPs7",[260]="Yo0NS3qpaW/u5Uw3oKoNtVNhonNz9qJWfJLK/ZRSNd/2h+pXjmMloNrQ2j3iJVaDlkTjgMTO5JRbdmYBbgAKzVxoNWlEnGJ0/iLMBzkEhhKP37nCxGkWO06o1BmqhTQE09",[274]="fD7/blFshIoAI+lxurDL0UX1H5oZuZ/DG/QMhXbDHaEHHx5PKC7QNPJe0bxgQ2VYJQltExbVeV4gA/r0Bz6/p51h2ISN2pi0TZM6SVmSiGZdAJIoDBrIpIFKMLpVXD9TmP",[193]="xPRW8scVdCQO/DYbEdyDcdpYP5os64Uk5T4hznUSr6F+dZHcNfxU1RLWuoyXsBI7GB+Hx9RFVKFExB1j1ejSMic9XRUXtQEbRK3kGR+mph7VT9uQ8L7Z8oocCdRHs+21/I",[37]="nyL/66zp0XSlzpQzsNXcQEITviWFZ416rmxhVO0/makgdPBMH4uWOCcj0CcpWeCaAfV1vfq0QubTkk7ua13ZihwpcWFLgRbQhXSNxbexNo74NpM0xH9Euhfh8esQF5A2o/",[165]="C5jkys8V9PYURwwLX48yTI9FAySH7Gjg3vBBECu/B2BT+BWOJrvcJwerJcFUqPS585/KtJNDo21Tzrq9Pb3BqBY9sWv8+zgrA5ta0emkhotiWE8q1QgY0nWLFdRyv3ZpYy",[63]="jTjEzFFS+uq+IDAhrLIvrwaAS64i3IR1VPaL3ReNZObOb2cuZXuoW9sMOCX9FQP+iXZRhg2Y9W+C8nEyGphZbOqdKkHkM6U3fZX6NH0MM49mMTqdjQ1mm294RvGYlQcV0p",[293]="v7pmorWe58BxZBa2jrCZqApK0LolQcKVSwNCy4bSXBUYDBG5Nm5/iF0IAJESsoqroywB0ySsMLhcZ3fadYNCJjCZX/aVmKlgckWMwyQQ15C9BJIJimJZ3wGJE8bPoYaJxM",[109]="cCx0NFDI9uQP8LX8mfqPRyDKWTF58MtQCgGBaqXxs/AjBbDb8yrXtwIxO84UgsTSiN+Xv7gGwI6Mpv/H/S+ZS2uCrlL4zbQ2IBCKsfPY/PflueTBgjtfogqR5oSF+uW/vg",[46]="IocY7BX9uGTTRX5ckRq90oNIGKVFw0OIqZMpwujKhUQDXrXRBIOMikdCFdjOr/PCdKDA+b9dJEPDicagCaWIx4NHmDtQS5eIsVRp/FSjtiixjnWApNwNP5qLLHimD9+zV3",[13]="zuQH6QhZ5JCF7aOF9dxZ1DrLg5PgcyozkA83b0itEV0xV/6N6spClkVCHqKyEs4jYfNbTjvBm9ul69YchZeuzcde/rFPjg9dYJcN1TfLKTkWPdpKpGnQgqCBB1Yyok1ozv",[294]="pi0mvPslXeB1HfBANHhS4677H4EwpDrpjCaSkngK/XqyFrh6IwA17K4it8JS5g/VxIYL/b7NZJ2oKOfQkjlPxbVbqs86WZ5Jrl2isjSf+zD7n3yjNPX6DvCa4GFGmdpldm",[138]="oyLKUADBum4zNukxN19vSmOW/5LDSLppmX+bMZr1fxJ3/nYcbLc673YR00Edt6KHnuyG4vWO8LZwphuKDZfyaSssycQMO5mmrlkDPKizKM0v1+pbPPUkrkY10J7TZ4xta1",[89]="3rRuGgZbWZIY5CwRePEI7lUvusRFW1C+/Vz+2q+VXpHUhAHa/UudR1NMJZun+xpM26as3jFT6CIcoqnrp+h+wVMpAQahpyTM4ROD46XXGuuD8R9I0HIl6BUHnlJF/yDlLG",[281]="ndkpe5EuRt+IrXDaUmvndMUuPJX5eyCj8JeFLC6zoZDYkTPLtTGfzveMNiLfr/4f9HGDb48nccEnSCJ6cOGMx+kQZrB0G9YjwILX2A+o7rAvw8iHamdnV8jMgjSQmt2Kmp",[264]="y3dObgNg+W2oMUX+8Pk9vczYRGZC6ptRS1lPWt14wvkRXD704JF9fl+tR3RqSKjV8/paMcdpFmIM4JTeA/Pgqjt783swEgTFmGdTkXach2JcellxJU8cmm+RDtPsd/7g0i",[16]="7+RDZWesR3pGfTK1aeAO5+98qOMJM4uZy3ZkR+puT958jUbdQfr3zwpnx9Fxrf9zWHUf9w64MXXFjIIuKeDSbnP6Aobk8Mpc/ayXFEiZFDYmWxO4rGhCM8VIThAfx0S6FL",[203]="ACWjDEgSt54CRAswMAuzWU0VDfvBSwR+Yq7xtIxFlzMeNn492ZKR4L/wLeC5FuBDy2RaRl1v77k02dAyPXGbspHAD/2KelUMr9tJXDRllpMAiEH6izg1OImt1vk5NXzbYx",[98]="Aik0pyaqe7twd7olJaWFSgfXUvqiZYgfgy7DTtiCtUUuYe47Gy1kyVWh7Lembv1OJ9zHABmHfemVeGbJoSJFi7Z9X2YoGLjcRtFa3zHOjPbI3lwjte4c1+6BsIV3HEitVJ",[21]="3G78FPJAjgI/kXxdTVAmJzkBw6GsYOZ2hajkjNXfyWynx8GHq92H+afv0LQAZDiAhwUu0g+8XGCVE3bYjMAHkyNsVR3UwGvOu+xJk3RmjOVZiIiipAFnJiGCe8vdoyuKni",[177]="x4NIVGgAdj4tVrCUUSgJ8BhoMVGP5V1ryIlMAyAHVu8hBgB31Mr5Q+VOy/gAUP242vwP8vk7UAqL8H5gVh4SiN7Rza7oT/YYoYDbNvNrlB8RFCmCC7jsxreORmC5Ys2TlD",[268]="wl+q5Agf/cGHa2xU2Mer7BSv8yDGkm0D4Zpkig+0exuLhd52rn8/QagyGAqZ/I01tz7IE2+0mz2Ohs2kCyQrWsoTXXIoV1S5bDq7X1JTqMtsZ80htuV/ho+w4IwMGYvQMg",[171]="Cq9j5qprdlLfTT6SGd58JauhJnb7Egsg4DPyu7ro7pO77FlV74DPjYqnbkALo6ojew7Ri3EbzsTR8gvlyXzalZF3r94Ogv2Nd0q01Y2nTfw9+gExJOhjRAYIQwLlgu9N//",[235]="ZVIKX1XTjfrEEsvldNHMD7EkxikkRyR+JKgHo+G8LJfuFajhjwe7UcZMUMA0JCRvT0ZS70i8v/z0nQbes8KUK93lvj2UbPe3CPGHVNLlVKDe956M7sC9MFkZjTqPu5bkMH",[127]="fUo5JyX42nXYZILC5AFaF7hWdVzIwB8SflUQk1CT7jutssn8sV8+Uv3S3wxs0lONPat/PTK7eM3bEEuVdmfOtAi30irn50bm01srYxKxiAGJS81NFPauigeBBQg3FmFev9",[19]="tgBODqScUIWhWDMXP9xmwdGaFqM4DYnxaFaecrpOEBtdigXmVP4NYx9GD+hGIsFhKJEMhC26CWw1b8zt18yioOq2RPk8OWB7KFh++InZFFCxMtwRpOH+sKCdLzYxEyJyt1",[302]="si8MExmjO5cLKq9zFNh8DQsyU/RjlOLIQbhyZhyz74Z8a2r1Ht4/WY6x3yL+sijy349sU2SXqDf4+EF4rz2ws11o4903bHmr5CUCwkbvbYvlsrAZU/WWfnjN3U2pRMj4dC",[87]="CpJH+i4u5v04fU1c7SP3QqzOdfo67lFWCEsMLPDZUnz8NOnL2tGiIDsj/+RVHaUNcC78PmiRAnzJI/9fXQ9rWYhf4t/89CESQUZ7/VZvbduEvpryEb6ciZHGvn8Z3N7x17",[78]="edf42HIClgUaI1+c4kJvLrhYZEXLS0rTo6gvfYjUVph3eH+mrdonrEw2t1CvsVyq2DqX4VR2cQVcf9JBrMkRf3eNH4hpXyFzCfr6/CNZLIfdEaWTJFlNacM98Nr5aVBoow",[65]="DeshN3OnKy4K0iyuD9ZPYA3PMxDXSqr+Jm5W5DRTY3Qlnx9K2i/RKETdDUSQQEqTOfeS3N/+bEmmKgUumLcNfXXr0CqBZ0tLeBmWCVh6uTEeqg3eEx/h7nFgUEm/nK2UHC",[1]="8B3Rwq/QmR1rvCfo2n+bDXEHGIJVt6hrXHNvic1JUjd/4zVslKDIt11F//JWUGbo6kpMm/XAxGTzUQ4ICfk3ZryCbObhcNchXqHBeVoKBGcPb1elfdiAT7omxJo3K6rJ1o",[225]="2lhazECSkKZw4lStGI1emvH5jigcDw1aP/Kkpw+DvoIUVxqgK32FC2CCdvp7e361DkLCsZJTSS7xSbhLpHuXG4lg7S/NjynKDZ9kfqxINv+fk39HBstNxUwe8VM3v31YZ5",[143]="8aNnlGGTcIkfqdvlJnHIiV3r/bZutmO5J0KVPcgSwy0CGIxTrgqPYKP/3vOZVZ3mC3OyTb2+sy/RWcP44UvHqY7wlg9mjLFpAlaBvkxkBbnDnFcDOt7gLu5KuykJUuzkmK",[75]="EkWtE7em51Jt4NvyffvH3EFuLI0xPCQpuIJJu7EWbEhmQJYpQAU5XWBDuxVgQy7xFAGdbu3T2km7Uheto46ZTo5Jw/ou2e2gRDyyZ5QLypYUR+1BA/UlGndplbx+tV46k+",[224]="DVNWdl0u3EuOlYJdY91wvOWigAlGwlbbE/QrMhr4qVjR0qlNNf1uUnSpqh//cyYfac7Eijh8zP8wnee7nDQX8xTogj1TT2GCl5BB8it+9CYKk8TaQYvXCYbNkLRc8CQLYZ",[9]="e6h4SGV7uf5yUgxt5oTj7jrVOeiGwO6AUZHhOH8DO5UgQI6FDkLD+oj6ciQQ/sw2emIIgFhenyOx0rKS1R59sWyyF4Z53b9w8FNS0KDsMhUzf4+/62+yRNdKfKof4ZM1IH",[5]="T1GS/402+PdAFB5zwEdZguVznRghmdmEW+CynebRSdv6SPL749OZGlByDHzn7+KHi4LamhlRACfDCagZZa6pk2oIXXQpAr2hLg6X4DovF6lnqe/ax23XgVmBedc6ls67Jj",[162]="2ijqyaGRbDW0TIzPOQchQ/UuPJL52Un37eDnTjKjIJ8cYrr3NTfSAnBzjYOKb7/qUX99UwLdEH+mzaBKjCrND1NfN1Hmu/UHt++t8R+kUlaskb9zGVQ+8eT78h4RLHqqjR",[185]="fcY5LelatEzCaghfwf4Gnz0+kFEhn9Ev8ZGemWZghW4oH9BNx3Zx/lOooGThej2pxX5a0KbQVnn1XyjR8JcMhtHfpDmYKQsRI6UB0Aw2HPNmZLOY6F0E4pbXEKXb0yjKUN",[173]="e+fSSrpSj93nVKk1Vqp7kdFTRePlvRFgl2THhJgcIdmB9K1VEK+AD7WZ1nkzec/GejWFIp9cVjYr3jPXAKAHV2RZp5KKTCpTkVFZGJr18pi+tRUvjnRQY09OKJSiJdcCqL",[15]="7oq/YSjSWzbkkWLn+xKEBTFHnukaeFL2VVsd/sDlXSjnMEnBZHKEzKjS3w0JcbSlm5P6YjT/RicTNcV8g8sDnNNewBZVyiQR4rqFyi+3YyuXh0s4ymTqfo18pdOP1VlVoY",[120]="wkftVtFmMO4ia6dKlxsWiJ4Ltt/e5YBojBXTfxfnDv6K6iFyKwSHiSRr0syri7nsQJfbA7bN1FwLVG9L/aERRB1ri1CIgwirb56D1uN+VJ70P2kChnSJ5o5UFesiCdwJcX",[29]="figtd/73FNygLAArH44HJjnj+UJ8HPsdW733dawFe8p/3V3t3Mrts325nlIH19X+Uv1r1mW28WZ8yJTzrVFHJYNY0ZSbi/xJnZD7un6wezhSUKrtm9leIzFnjFzt8qsIHk",[258]="q8Ve9dpw+2khrfnRR4u9uPpxi3GnW+s3HDatPdVXsR2rQLVFTgdR1JOmVMakfoczN7iMRzian95q+RtFv519LU3J/iKIVc34x/gWazWm6aWOcgqkC+PSf+wepKGIQXMonN",[27]="a8BvTTdk3jxkh+YFpoudLdRmmnf7DjvT77rRir3SgmjNSyMX+A+0lv3ZTZmdxzLdoKxJBvN+F0DblGScdzdhUhDNhR7DVBB1rLa13IDB08A2BqMCelazCsVZIrGGPYqdaC",[119]="OPIP+QpeO8KQDzEj3zXt9XyKW2A4p5OAX9auHIwrG6gdYFKruj/jmM0hbn3GqHwXpk+uOl8mJluKN7SYfj6d72FoDpYmX6UXMT3KvuQc/B46huL+V4VNj/gCGcKl5Y2H8C",[133]="R2s4I5RDljKg0OdY8D88Yn8UUSeeWfrKJAk2nEhpJSODkqBJUiv8ujcZf/nh5eHECX7v4WNpK4k0utOI7r+5UUZM2+U2gL5MB98ixPJAWT+1BqVIO8BjRPHGwtLMJPn4qv",[329]="Gsn9XpoCVsTXEO4LoYy8PLxeGyim0bAfJXzSWhJGO6hDysAR3ltnRQl2bH1X+1JB48jUDLjmSJ9pda/wSkGTdM8DGWTgMzeeDFe4MjwcE/dYw9SNBANeR12bEO5heoqfju",[28]="OoAVABaqlCzhSRSoHsQcu0HXxAE8Mj1srY6wY0UTsA5mdw0MsDpAyX68LqngAJ1AEZzmpZgn6l3cUpJ9Nct+QSdA2pDEm01V/2dLmF6vvEAPWlWL3r+XpWidBMJ9ycqyLT",[106]="cyf0c5ZEJgbApG+oGJ5+wuQDyRLG2wC8aLiTP01iHv0QPHRh6tPSuO8RdaHibHEdm52KHrvOG6+CTM9tNz0BreGUOu9snsSu+55FmOfoA7lM0tNEvcNMSOAxkgZs1J/2D2",[229]="Q9qGDlxrffbrDQwHoqqmCgfT2aVnTw6L4vkw+cZXWrxVquH4te72shy34RVBRIz8CBvDwsMZzHfJsJ57puMSwR2h3sENdJBG0AbSoVGOJr98t80zeToGg6FaiPup+NLffC",[228]="WdwNItHO9eqN/OBEMZym251kt51vKTUnATPyOz3k5RTxjjBy/rWHovfcP/KwFN97XMl2POnm8keGo9Ia2j2mIOSjxTgVMofS2Wr7xUaW3Mb3U+KLFJEhX1cE8YEjeIx7EW",[154]="yIsN76Ipbu3VqQ7daSNHGpl304BB32vWURt6WdlsTS2X271oWMnsagglB+f3nKXKkGqSJCRre/sLT4nLffncQk85cm0XFu+Ws65Zt4JVJgFA27gW9gtSeyzPrK3lee3fLQ",[232]="ojFbkslSeD0oerDg9oLiW47rsAYHLINqYYMvjuDb2CzPZTOfUZirBG9unITmxgGZGIoa388QC1bBvVu+jRQ75AhvaGCNGlMcdKCD0TcuEF7kNV5FLi8WTy77GbDEEyIEkT",[108]="J8LbAukO2qZBzYhWeQpN2NoeaGzxHLCpA5e1jVvJUH1SO7r0039offB8EnuzJSkTbbi4EjvYhhKfjJ+M8sT9NAGfxYxoORCj8OjMdm8vV2bPQ2AqRL6G+chIFUgpz5f/Ug",[434]="HoRdpiMUAPBzskwc0iqg8YbY50sUA3YtKhL+znveZwzItCkiDw+p6DXM17KbM8QZ",[104]="KO2abS03b/EPq1p/RFK/U0OkWhoO4+5Feza2YDnFM/u2mfi4JZTa+Wp/DhI0iFOC4+2HLkWbdBSW1F+VzeSLJS1NFddM/9jWNf9Qr0Fdjmc2m+NhgDtopVL3gcnk/zuIqE",[167]="c5eNY5qrk+BML/Bv0gsB+k1419rstqKau7ELOfvFDoTSG5WdZjA+bLfwMwPIfpR8PCkSJaQyj/r9mUVvRfesTfFxJxFjZt/ZkODTGpMwqE3DAZHM5BNckAQILGh4TKIXPD",[115]="hzzBcs2DDTvu9L8ay/iC3VayD/wZD7tsyMC7Uzsq8mlR2TByTiHT6xXKZyLCO8OGRZE3ZN7YE7VRX+4kvr3UFpAX8sevbeGbA0p7XLL7RjsT+HE4/YrK9JT7Q8RjFXpmQn",[51]="i3MwvQTStaql8eFXA1r+du/NejomnK99AKznpXdH64t3w9YEOfQdxLgAItUEElZBi+N1AunVAXd1ndXlvoFjXRZO9FuaO1fF5aRkFC/sZVr3BGG0vps/Mv9jYoy2RRKbtz",[263]="bMy5i8gcvZLOujUT1ny/z7X/YDn52DLmBfdn8XQn00JdHRKXYzqkwV2BavYZEoa7jAFiOHm0W82YiphcgKcnnsJb/C2sSNqZWyZVHNfkByoP9ULR+hX9keZT7Soa4V7K7g",[211]="4hqbowgx3diOtgbSaEdD8Di1QMFuedlDzkuvZRfJgKoluzyv6D4VnSz5snH4ydYjMbyL7oEuKAN6mkMjah7+IvOMcA1AyRdQc5ALV9impNGI4ADk/ZcDamtOHUYc5mzeQg",[90]="aXSIWs01JKbrXxIoeEyKetnMzgsmDIiWX0NVwzilpEAigFLV7zpzz0Oh9krQ3icYZmpu5qL3gXidz6csYCC68YXHcVzDNZSjPD2EdEjDKoyhnLOtc7XgJzgOGFPoNct34R",[205]="YJUheLE1F4kwGusg3m+5W49iF4CcDzst2Vvimul6fm96r/QFB5zr/GN2Of8yz9GZoZZFHH8v0nkyGsJLwvehdMbsReSejzLyosjkd9ZydFEEpVBaP08mYjmJkP7ZFSGPrQ",[257]="JuC08AdGMKW0iBmvvSSwQhB3vOKbNOBrXtOJmMUq0ms/j+h1zTb3j88NUVzDWwkunCHsBS5JR6rAHzBF5kO+biRjokTKzfhwyqJvz9wqztqLi7k3G0WQZw3qEOcqD9M4iP",[152]="YEWlynX8UnGHCepie4f2ov4Eh1yP9lOQ9evL/vhhAP1Z5wMRYoVDjufoF07F3nYC6vQK6MLaFse8rvp4dE8zFG/vd+dse6iKXPFTFoQ8S/n/Yb4cJEr4oQNokplXHa9ARb",[216]="aqcFf+nyNILjP9fp/2RcMV0PLpteNO57NfgXDSlnLi6BKviCPB1lGgxAUpwnRE/HwU1V5hqnL49WanV9L90E5Ix/U7ytJCqR6rcE1tpAxP0S+4wwBedu/zwZwwIw5yU2d6",[112]="18PcQdOfO2MTHdd12sWz377sSycHCZ3uKUrEGd5VOblJA86/pxt5iitPj4sx9dEYCebcBfCehfZPEXZmjVtxaJ/MVAGjePlzSd4WYNbd3Xug+Ksj9EjIM8FHbmwVXTpjDs",[308]="sV9vem9zEUnGittZwYLas5gtG5RxtOrnh3m+zAM8piUB45mv5+ojr4Z5iAhdpquskjZJvtDHLvJSBz0kJAJryvAV0iQS3Ky1J19uo/RHI+7z/kywoMb4j9nch2SCSD1kXQ",[6]="6PWCZMSThzobUZ2Lp8QMhp0EoRt1UC5hN3ZOr3g/jl3l/AViXPq0wFykb6RSsK+RsohgW9/1vSeKS+3pfyJM1o4Tq1iaPYZzwthlYtSoGEhw7DzF9YlXCNysUNLlnFXZKV",[305]="u79/uqFu0sYRDJOKxjbdbdXGym2OTXu+WNo7EVBw3ip+kzu2X8OH4JNfq+Gkxs+Nu/KLgen/5jr/zKjqzKl/7dgAbDzcfvefAgi2rTu9PaADmBE1HspsChtp+u1wto3zQh",[93]="ce+LNgbLyk/SLj/9pLc/cPmxoYz5F8Er6e8B8twDe+XhdQH+onyNoPKdiB2WrhTIXISYlmbnhsW4ywscBjMBxA4rJeDOR9pKsZHpzpgASX8cTezSejU0Ap+T++uPBn8Okd",[227]="0b88NMg9cqrfzfqzeweiXEsGsj4FPayCzU8vDWtuMqHRSWkX8E0qbkCt9ZyIy2QXY6ZZnfvNb6k550K7w+5FiOqIZN6ZrCnfJnUumUCna70S+AuBMvzKA8x8iK44VxdUtZ",[303]="7pS7WdlbPd5AdWVAH++CZZdBnqUCmqnUL2MwkbchSXzOpHxu21WRMkTF13vi7NROWA8RAf5S0b4F5GTYE4vGwhdGnxlQ8qf3K/qUcnOp1Ixb0zGyq3JXgIUe1EkeWAj/l3",[163]="bK1sRgZu3JeU6HXPVqsuuWfOIYFIES/DnHfo/WZqD45bdAgar6WhEab26PVGTOJ7pnn2usNQWbOpJpRszBaFHF+hDxFkvP/YnTMeLW/cKkGCm8rmrwpK5hnveJp2eR51rO",[128]="IIYI2X43idfHq1fnPfyEHY4rhMy3ws7kxcnjdFEDBS2uwWGuFdR/miKHr7BCZTkv2t4KuTGnLPb4+SFIWg5tcFuo2a70hdCq92QYN/QAUds3JJ+2JqNqz3lRmRgC4Zilr1",[40]="H8Ou6ltuPFlwdcPuBT1fpT0fI40j6UNIhUFyzCZfPoKv1z5Cw8HEyayokKGwBANzsA+L3JwpEzFrBlQskJT84dE825qNzFZB4VKgO91uVMLaIvknId02NrFfPBQGz/GzcH",[320]="ToShNnPrzl7K84TUhtCnDhpQfYzEzLgbko/jNoH3wXXz2KqJGFg1LH+LP5GnY5SnAazFly3WfyuBwpQWPzx19og/06BX/9sjt7IR/kiyztKTtQRsJ56EybX9LOcC89mBOr",[307]="e9QQBMsz/BJKP42EOI3yNvD5bY9asu9RivyNXjsvQUhOGvyk05rpHqAnUPsRctaE9ljgRn4W7HOSsmxIU8bVP+YasI9qW3L3YDdoNcEVUzEICkyoKj+/N8Ti0U4Jv2Fw1f",[34]="9oaUDor7vObj302hqOKkr+j/ESka0aXmVgk5pMAqO+nMXVajx/ixt6Vn/zry+xLHYwDy/D7Tdy2H9poIDXqHw9NDp+2iXZAY7LqBZfRlAJFvfS342k607koyt68A5Bw/AE",[62]="E3SRpA+/IQBYLVX0IZ9YcJH3R8xTqe52d6dUILmTPcVAqIBr2GO50jgA37BQhjkBMXSacy6eNnrLwwUvlPlKEQomJmu543MbpFWsOkxoGt6QifMVDv+a97VevAGTQFJarl",[79]="VRBLqMeR1VzcE/vhP5z1gCdA67aguUNoZf6trt2LthdyL43TOscgSyxP3qAFU6f93/IjK9YkZtHF7XBgx40vYvHARiskqAH5mjqEjr1+lj8buNPKk6iIwKoFn0vKC5U4HF",[113]="gWNCLL5b1tx0z8As+3e+JpD++Qexh4JenLTxnqL6oq32aasjRiNs/leHO5+/z0tQVy7FLPtirIA1jcscybiJ5XywcqfbcuwhsYUYNrVUFQntiIDxoMJ3PSarzgqza6Ldoo",[284]="pBqviC0bnL84sN91UWJdpZGQVW4H09g9LmR7ZNHtUchUmPZTPMMplRL2wbKg+0pMMTI6cDChkVPjN6aPD1bUHnUEAR/Qz5v8NXPMsVgCVOeOONmrIsfTjB6vkBWrMGn7Gm",[131]="eaIDKVyyJV6veHbGzzkw8og61DmMnCu518+QmVHBLhTiZdRUo7dSZibub+UPgO4NOHUslV7zkmy0pl005Q8xyo3d8XaFelVyK9EX7PMDUEcNf0iOvyoWB1c1fpa7jOykRK",[311]="kbzxGUmSmUBv7qYUM3nFeI5taQpo3ioJaS1bPtvfgzl2ebPRbhMBXPGdollGHDR+3dALB0nidx8s/gBiUOHIjeaTK3oscTexFGpcyJwCR5zQw4Ko+CfFOIk5YLchDqRY8v",[31]="CCWUun0KOud2Zu0C3OpRE6rZ3HEDT0L1r3hshpxD+m8keohf8OJcQaisssFGSdshdAprRgVE0hBfKsa9y4TwNNJlMo3hcJhZUY/bsT+4g07BgmRy8GVvINMRtVvMA2j+Is",[236]="lpBLPZDsojnnoABRufsk6Ew6m0GjQoJoMeNhnIL8MomE9i7a1hUN0e5VoIKwHMW6MIuBIWq/bQZL+6p01Z/BjAhaLF80jmef9t4kG9csXNihT2XvDgWx5P/SDlm7eIvYir",[85]="ujkOEZu+EXn0onvJ25wII8e1roYDF+ALUZjEp2jxeiGyAu4v3GHCmikw40VAm6AVB3f/jV/icK+RLUN0SnfxRhf31nwmkpNlw6+Ema66eS9QhJWYXMK1pkWyH52STP0ezz",[209]="gzlyKWu5wOjmFXYM7LJNNVTLXlKIDKBe05EEZZ+FnpbK6vN1X4eS3cNJ+gzWALuPYqwwtUVBaNOR5svq/zlhjutmcX2JtewNMrzwcS/zL2TmHMTLnJgE6dop5PQAiwgP8W",[7]="VdigjcQ/cgaDlEcaThaXLvBDQ+1xFBoDD+L9kEr4GhU9Gweq6Lz9trWb8ZL6P5516EB9Lfs3ovCSQ4sMUs3YE3vpw/CGSeHpWVG9V5ltrgdl3dd1Fo0of7crszgcp7Lm+M",[66]="isX59nC1O9TA1WtzK+iYZmTee96hEwR7MFTTwg9gv+Qz8K5eBOHB5bA8xLqdiu3dKRbNBXZXBPO/VitaiTuAjPs0pa4E2nGUi+hQTmSDZan/ZISLeAyj/1MEy4oaAZPkro",[137]="wEf4YYQOLjmOptlr63pi4wo7rgCvjEVABxpBgQJnFMKtD1sRCr4yVYogIeGZcV/adC3JpUKIsb1+woVBs7s7EGomo2n0wFb9oeA6+v0jZrURpWAqqjLVAc6iCZjOEiKnCX",[155]="FF/n8OdcHKK17oF8gCqODHdFOglwbnBO7r89VQey8HviSn7byy0k7wlbAVoydWdQ6OqhlpeLK8ZsVHQ+5uqpp83yqLbBaSsR5IOeUChASVHKSZugA0JsH5rxlsuLYLotnk",[244]="zntRgdqPP3MJp0hC1bCJzY5IJ1hDY9lDC/G5tj/1PzrcHRX/2THY7rOn6XBmNA1f1L+2p2cIrk+5I/zblvUkAquZPmr6WQEkoEEoZqb/H3QqXUihdNG9c90+WHzLLkmK4V",[64]="HaFtGOpiZNjBoZaGcM+UJq4cSQEXYvHfjrBn6MiN2zCC73Tpnl/iVeYA8E8InwGFYfPuQqZZ143zY+ei8UIW34swAH+bO2UzLjuIgeS/g4U3YlIPZQBgn2l6azciOpVt5k",[126]="HofpEQBOn1exIpPXrsVeHzCnNYFDBF3ldMnlKAZJj1PKdGsOVrtvf8rOtop++/KJotwMNVibxkuUpaicPuD3rqWJ6dVRx2e1FG+LzTDjl7b/bQBcv4xJ80MjQOWQE2+5os",[141]="/sYsTP1PdP6W17KDFdvrjoQcCSYMUVw0eN7hSW592i9OkziZFwPbMOa/IAn++mdYiUcV90JXdqCHbDvVlcq8kGNtoedOj/UiYKlYp7PL0l3GDrQC+qsodp4Ex9zxxo6Ol+",[214]="HZ4taJw3TR9vPvZBYdh9xn4DiCnoVrQ+/fAH5EXMuvb84BI3YvRTYRtQXrxBG16lF9Cwisj8T+esYB7hwfJANrQnjtEvhuT9AcjxlL3TH/+xkd7yLhh0rg0038ZR1AW8M4",[212]="lLRwaOlYPqWCxQD0ZbC1UWYLd5enR79XxJ+yLBxmkR1u3Dtidj0FvJIxBbGT+8BMk2JCDtEDsyCJUGGV5sku/m21Ydmo18ntczFeD3zFFgV1cDGF7P3vEj1451wSNyHiZe",[319]="cdZRhoul7gRimyoOQC9Mt+kx2gb0qtg3j5YwP0q1lO/VmAkCACoN+ojwyM1gTdiJZO+gugdX1VCDwWvMYnuVtJ8sVS51I1RRuSgEuX1YNhv6gv5bJM6qKIVcuMv/HQay95",[8]="EakDxN5XMrWLec0BYCnFTmxgGxxa33/y4WuRPQnntirYZZkkgspMmNSrdGB5TdVwTh2Ajh9aPywvphcr80wahPZEKb3Bza8O6O8VCzMxub6Sy7XJQotvpdQJE2mp4FxEjC",[20]="4YwUZV2pQbFD5jgq6Ps13BW8qp34n4cyCd22Hg0+ZbMfYFuOH1yhOlRef9EdQXQDOuIPbDCOk5txR4ZTvFKkvReiFUmR0coqHteH5qiFE9ZpMtuM1NEBa++2niClLCPWqj",[74]="UNUwi0CxpxpWNQ27vKFGx4znBSHOizWGPzxbKPiYXVmTGj4zUFNpi19nMy5+MKITWw7zn1fo7NmpwPd+u5x/NCCZ7i4qy9ZhvY45yawsTmGtSKwGXAAIgEknkb9Q5r0wJO",[111]="fuYmD/B7+dXmSoi5KbLk772YUmUGBRqiXyoqOaVhA3weXtKfCRA6izd/LgITj/LCxNFuGkQprc0NmDx2LfdMiBeIa0kl9mZVYifTAZQH5sx2NFW7YCqnymxOFJhjoD/hTE",[314]="v4cWYwK3OPpPrT3wTX+/3E/eUMFeVk/DREvOWwEVT9TQdIhS1vq6hscyuw3z2g9x3BtiI5uTzdAW+1FlN4wOnUIaoSbQlRVyfp8lTosqlndeSAutL5CcvuRws6eUSP3m/l",[273]="DM+W8Zy6KXofcEpYrnlg8YU+AIs9ENGNzmkZX4koLeU54FClJ+7t0tIJqmRVHlR2donx0wgbn3BAjJkNatVaPv8iqHtollq0TD15SFVqt4eMGGkBuxmjgQcWOvhY5rQiW4",[207]="7NZMmWlIoC0jw48N5ohuykNhSxLnTeDO8UvftLhKHSMbf1zpjwqE2ZhQFzOivZXpAXqSH8tJ1s4VH8YX/+UNAt2nPjcdWzaWaysk9962DP4S19/CxvyjZgIDOrhpE8iUQS",[153]="C/8Ho7Pmr07l4gC1COtwtGf/skyCToJg+w2ZdWs1tJ+lXMdkoGMOMYGE+RwLEASUVr5tcHOWp65zzEk6Mg/G4hzdRgJ1CLOy6+2J3ImRhGtM6z9eEELwuNnGGso1Rsje5j",[102]="5Dkp9DHdgGR/azyvaNK/Dd6AsC4bhyXfq40QhN0vs1ZD8B3zjMKQPkpUMU6MO0lnpoUTWvNIrVRwrUGrGq0eYLlv+JmjOpwIvHKzhto3Kjd8d+4DJfFRBRwJKT2vn5K3uQ",[107]="PApn9GZlCTBEv+SJ40ZdUDZuquDwkm6EQHoVYwndlLXF1bFsMS0/4spa2pA49L+oVAo42RdLRo8V5qK/nvjIGmNw7Jjwt9a8OMQoGs5vZpXG/8J0yjtjbQ9Fs0z/bE5APN",[146]="qf2N64KEmBEFJrek1HJ0iKdHtPtC7ld3LH0+IkFntVnZhvbkvnC0cMNBG0g1tyxyZy7+kLOXUTAfhQD0IwzMaSOZFOsUzfSekFFHT/OfEpLx3ez1lL0kLgfAvD0QHlmDim",[241]="Rkl6Y0w+DYUdHzdEK7ItDg+w+dFUdCHEo8Y59zYT6NlRFnb5RxJn12xZIw8KUtIQRQuegzaUesu3C013HrwxpECx7x1l8+jD4LRyqDoM/PKEFg2NzWQUpNMeLCqCq2A69V",[304]="SIkFXWVJXkRN8oXBLWvLjnWdzDSLHy2/NymwtkzOcJ1TrUY4neE8FsyMfO3J8k0gYvHhoCR9QdM8TOIjsCMGk9wMOFo1pxzLGz6vYTu6thgOToF5gbRXjYJUpHoaXTq0Mt",[118]="gRO8meHovCwhbHzD2R7lr8qMM1yMXvcipPh9VXEMrRwu85Gc2CTQn1oHPlJHxcvL8jGLVN88WfrJG9x2MwpnMcvuuGGVE+oGEOsrErSQn1DDmfjW4xyjMwb5mkOvQf6gil",[221]="eIxyKmw/xe9apmxfrVPK8BjitWOJxJcKceUUpnRuqyh5uMdeP3hmnEcSJlltL+wt+r6r12lgs0pznd4v9oGzs+z89ZATH2z17VakG9G/itVP8N8fwLKkbcZ9zd2Q4eqxI0",[306]="JZCiRCE/SSavuu/iG3lGu45mSuEp9DAbJf3YV+/2VGm2QE23EfcULSGIQWSRqL53DyUPwm4D6yLLHJXjC6NBOSUgctJV+osgjEU6nHJiEiZxzFN5lcAdaMeom8bDXsSNUz",[198]="J3y3qiIkDO5PD6b0/7g9mvZecnHSoLFN2h7pwGpz2zxmjwaBfhCweoopgcmW0SaCIF8G4Un3y8ct8FHV4Rxrw7ff6sGxKCAA9BD9kXTaJd7f+4D4/s5VaPAHoa2EB50q77",[291]="Uu6vwEJ8TN7cAeTLUqot5KvCikYgAAIpgZfpOcWQ+M9j0rflEgXIq/SJ0c6M/9/NKUdkIgLsrWTqIKTgs2+9KFoNmPYllSJyf+XvIUkSxwmeZwlpgzWVHyuWLjKvp2Bu7m",[250]="w1VGwb354G3+3mZorKmzlm36IP19ZzGDjbK298ynAxk5lUMYuIybZmGMQ9+ZVgtCDBt5sfm7Fn/yojIyAm/QSaDy6hzG2K6n3H9L9JhHWqROtJqWWwhA3kjlG6rw7z26A9",[48]="t8xsqk3gp5xYZ5DFFIj16xHPLrJgTlqzcCSVjjILOe1SzE28glLw/VQiJ2Y/g17+hY8JOSGtkgY3GIURE4Fn0+8urSFNNICprZmMiPapURrzZQcmGFkiK3FFkhvxgS3EPB",[139]="VQup9qOJamXKuZmizpEIxzWfmrYqbD0KuDP78PkXUJr66OMnFutUdXB7yJLL8wGtBnqT/ouI1Jglx4hdzgfvvrwZN4yA3uc0Cp2c3x1Jfqc5SOa5UMKOp8xDssOZaRnh5/",[433]="hij2k1N/0G/GvfcldScW0QzvFO7w171feIqyCXjy02Ay9Hpvw7X6XgGBYGSraTH3",[150]="p35TjC1gpgbuDpizXQqmcNh380+QDYLn3DCD9kip7SiT/re+DJoqnH2keQco+yZWNEuyh0vJa4+uIXHqrHWF+XoWFNIh27lvyjUUwP6ifum73qsUQC2Jqi/0KJqoILqtKi",[188]="F2Y44Qg3ulbeQeTivX/PZiQuD3ItRtksg3PpH0sJJfBBJQRpmbPX7EFljvwYb/wyVERx3Ppr3/7xgPG27SWVcbnn8B1jhx9DeZsFtvw58+rEK6NcWMU3nQvZRFqqjCQJBk",[271]="gm/atlQ/zQOWUQyOsymYZdjjfI/27+bij1eDv7L5rHslFRyIrPV44YEzjBodX9Ds0XVC6Pf/XFqH4bv1+TYf5Fjsa/MLK/tU0/ENaJSzeDS8K3xl3deVYISa5d3taqphnd",[12]="nESt0WRT382XEz/NdumtvQicF+hicpysFp770d/G9FXif6SlL50KcTCx++KUGpjv7smL58lfHopzhhpCZTtHIYjyNUNtLIqKOjIlrdGembedR7unnwuA8aXhL1JvcGTIM0",[101]="klHm3YCODaeQt7BTLftiwjZOC2ZvwvwtQmBZTNBvLiTdj4tPyl7kU92vql5i3iSX08Xn7yA63Ioj7Bw9kSbWVVVEmC3cMNhv46XXqB/EAfGOb+IQNJDvL02d8vEBfk1VDW",[234]="ZYrmB6rdY91hDP1qkdfXheabL/cGBcyFiSafTY0SFRv/JqbVQEFRJoZ1uVmwQxym5U9OullhoHigvF+qAMrtcLY+/As442Yyh/WiSLiZJETcANNhwwf2tdqowJgGdBuwX/",[91]="UwKZ0436rehnpj+qsw6K5zmN59S9S9SRHIZ4cx4fkvWxewUb6ccv9sLxgmtcz3xjoqdSJtvvvHfHSgyIGWcZykV1uo547dx0sO8TkRKeZNgSWEwmzaZsf6SlEBaaNRfxUV",[4]="myUZBCNAun+NL5ErGCTjUv60qhGxS0icE2qvR1PTOU7NJOvxmblupOb/4gjce6B8Y41dXZSdV8Y9NKF6Ntetm1DFP7vTBezc97/y8Lw4s9XAJYkBHeu8MRbxp0IK0JtyOd",[114]="k8rVQ/7sPBH1I59oUEgCvLFj66Q+d1qhqBBQx8UmSaMV2gRY5XWiTVUooLkHNzEL4Kd9L6/t8QEZrY4ClZ/nGuoRRc0D5YzaiWo94KTVy5rnnF1p6ThUU7XU0sHgMEw2UZ",[86]="sJ0eh79chqy20rPJfLmfkIX42zxVun+XOPTGJGKJJbusTYiR6SzCnQjK/JmzsmjQ2XKfiRvTPZanjacN8p9Pl6p0pU+lCPKzvmfq5V5si3rI4WVPMFv50SOf2zt+IJ52df",[285]="M5MWpoA9fkbRthcP/Ma62D6ulRQV6lMq/vPmMoziN/AUMjBSlBAdDaxb1Ig3UCq8Ld1i5bCTVQW2jkQDrbGFRAvjkg7EJIHUJmyYqTHLaINqSrBoGysQ/N06ieU6Z2ABIw",[270]="wDAm+5S9h+uJG1bwAB3DSzVZm2vKtNLBfpDnZgNdefdAv7Y0GzW5j6vRUv/xEHWXhXLjCJRkr390mUby/3PaNazBkTDSVHYBNKX9aLhCBBjjlvdrN4vLz+5ty1TeGuzbA6",[151]="QkFBe5xiZn/yJ2QqWFkMZbKiQRsQcB27aLhNX7aZmelUlu944fowlv1n9dXg1Jtvp1JWo7fza4miF9pDPbLSSUNDoEj17EOmmt7wakreeFRTP063g3UbuenlboOqqFIwK7",[282]="nbQVexNSvD/irFB1DsivThDsPM4eY1JwBAsxthJwpedkRhkJJzCqdStXfpZ8HE6e7VnYLMGn1jODR9kSLr8asiAHihpuaVbM1YNyb0AJLJGxwLq0tiu0CfqjoMTrX+oc5Q",[96]="r8S77u2HABoUHyiSbPBDFUo55tTX+RM1W8McEu+RfgfTt1d6p8YWVsB9AcOC5ylfd7uqfSqCEXYuvzewh0BYWKYknYlwJkA9eMNujcn/QGlLmGKIotV/T4TPid7PYpEiGY",[67]="dmnN9b4D8okqS5Vm4Exkuyy9tFRREvsD+6KURI2Echlzpq72JrHPNegqKpHkGe1a68oYqXn9b+Ow3KOoN4eeJQ9AxXh31NVaiVu9uGpqqCV+HCNhZubQzc+SpNsNYFCKwH",[45]="q+wzyFXz+fjFne9CORjUnkYEfuerDBQSE0IcMVCfQUJill1wHE7OxpXCD01kY+81wKXTu9g1ibOMaj8EcyDKuXLU3jD6luB5bT7irWuOAnU6fKBVNEKXtMMbhmh8EedWok",[196]="ClmZ9CiHdVZXXBb5HFAMUlLeKYWdwUtm0/ilXrC/RoZGRHvhafknjM0IPLYr5sPpbQz10ZbTu7CPZZCG4rnweAy+gRK6akkkWDogVIHCpZJ/7hmJDPwNg9XyqLlLp25K5y",[310]="GbIX5r4u5PJgLf3IqxlujSrrEcuiK3pol7DrYNu154baduLhyIwcc6xCNuQ341Y9TLET3kf1CaPiqhdYMWnMXGtvu7b5oGjE5ssEQuxi+LZ3iocQOPwzel2ZkmqtoH9X7W",[82]="OA+wk1x3Rtv6FOe7TT/xk9n9hdWVo149gIWFn3Jnc18PqzO10FtZVOv9Fl4d6JtUOSGm73v/+QpSrVihpHEFyDUeGWiM4yZnl5nAUB0auWpqfLIHcwEkoZtpVBS4ymuzQr",[197]="zQl6pPXZ/o0UWu3SneIDV61wXzsXXx/MMrTvdI+VqXkphzmCNhq+YC6ABLFtPRWraGjgzYkZAin+mYxL3UDBVuS/l+DLjUsv/Y6n1hGTPrRwsRcFRRWa8rM3lqRkKLbm4W",[317]="fFbtSd/DdAthcE9rrng+PsSjj7XznhJjb2hmg/ZCPbhO7EQZvwD83YXYhJ+EQmdiw/TARFwZn1OBoWPUunYOCcl8I7A6cZBqi+Gk60nrRYgTD3hIU9uu12jMI8gytgl8WE",[253]="BuEKeegK6wYL5Z4NOHRKtsxsSuYOx0pS4TofLZC3bJsO3o4XKE3F/8TjA25raAUR6T2YizM1fK6IeRjOkwwDQNo3AK7hEHb8eJ28cYIEZbjsHKkEfiByGAMF51JsH88l8u",[72]="XPAleoziXGE8y8duIUkLWZl0w8yL0unmA78yp7OnKJW1SJnxra8S1isGNy2IO9z2DSIrEj8AA7pdOuQ2WzPB7rf3EcrOuoUZVsVjLAE3MVwW6S48Hq6t2Ht3y9T02n4Tnf",[326]="Qw6Dc0V+f/YKcSWaWGN4r8TI6FZXBNvfbK9Mm+7IxG/ACmASeBOt3pGH5xvvtF5+LmNhkPeQ/cND5D2iXVsgWHuXEMAU9Hjd6gGRlIpratnxC0a9WyZ5AJm9nOYA9D2XRk",[55]="i7HXALYXAqU7cwtP9inic77ioD0wqAeSPh1Rl0xDxVExVL4vo7qURcd/WwVCsU+/zafkn3NXojghu/aOxqKUrd9iM/u7WY6pO7VcnPCFv61hcTU4Hnp2HNMuuosc7aABgd",[265]="me9fnQekRgJEd00w8wy1DwAy4pVjjqz4nXtCtN/NWgh8gtsw+OK7b8LZgyH+qXnnSSbzM2eswBGuQqOy23QegrAgS3ajh55HiBhrbNZTMN6pXa76aoeWoj8+qxsalrHggV",[124]="ecQZPoY5H2cVvqbT0i58Jos6fhWXm+caBokb4Q2QZbzMJP3KQ1WzlG9N2urLIKJL+VHs6d0NS0nM2xqhzFaYoO/ND0DxQWE62IdHQ2bQwjq9KiMlYI0tV9Fi35UlQUyZeQ",[233]="Krz+0Auc4tumGieeldHu4MosQyB8nOVsxiO5Qcudyeva7epqxiflwiMZdvY9GCle05+nCWgzFqERJSsO5Vr+wUq3R9wo5fyqogC//6wTOYeICK6tZmfq3MMICTX43TWuv3",[262]="edMRRDaYWVuysFu4ccg4ocGb2ExU6BQiT1DZD07c5i/pKHYEOngPEdy9CO+14e/74WVQw8v/+6K0A7WM0L847nrRyabcdMTDll0fMFrNuxWaTJ5VOkHPGPKVqWNhbxRZ/i",[286]="Kd3eN8vu6ZySS6yhwj7XR3dzO6nPxa771dauX0AXZ640kVDU+M3yC+y9s9+s7HmYjHKO0v6toVw5l3xXXB/Q+OXMCFP1thSfmKVVXoFNwy3r/1w9hbRzaKCqFxPMKDjmYi",[42]="5MFnAK32+H3g2VCdJNUNPvG+nI8yVECq5jMaz6YqDFCSurjcWtMwtQ1hH8gFhFxiwz/H373euRCp460pwzcD2AplaTYWW75u1ToxxnKbOitMYeIIcrUyt4ArDeNZb19h0Y",[283]="Qxdr7JvuHbHkL8iqHiBL2xI+ILF615tQvzwxYWVcPomsTcjE2iJIN46YRfGuPQIqGJ7YVOalnCDHYtZHFrnlja6/sB4mVgEz+svY0XZKP2qZJdBDvkxQ1FF1Ts/+GUdzRW",[190]="nY/tZqMx0dosM7q9Tq//V0OwT4VDKf9BEQf/gTwZmi4c9//OZQFwdVrMX1Qaude+1BaDWrD3+1gRuLU8qgeq7oZLAtzJ4p+S8b9YqHALnxpv8LdLfa4FuOvbgyPjSebp/3",[125]="HuYdGGHBh+0sTPD7psEC7NiGZcAI+jUcXDkQFLmltV3am/uItJBkvqE1j9Ccnq7QZzOAnKX07OXHsd7xhO6+L4tr6je7qnsp3PwDOIzA7359KjKXNuZlchYM2VkXKUjuVt",[80]="NNEd087cbztcuMiXgaZsF6z9LXtTdIdIpPtN8b4YWAAoDX20HKlFNUFot7kK4sd8LlNBoYuQ7IX9/Lt2bOZNTF12+C2S73cMxbiP+zVyEAZY2PBG89mPQl5QgcAhvrDJPT",[129]="3dNSX8Z4Lk98wnmMfi+ucdlj+X7Rr1XMiiastIYvpzPX/A9l/B953QPL/zFVXA0NqcM3SImUALvdkrfVllmIvkzlsO7kqobiFO/CJiyZNCtWaMPv7avbT5hXc0ZUJOgOFa",[296]="id9LIIirRp573O/KoADbYyjTEropTezPcYW6WIHZt2M6PuRrW3czyGmw/y2lETj49QyrTlEtoUTFSkgHiVz2uhDpbeOd1opOW68q9ptAsM7ym4ev2HDYo3ned/Z7siJmQt",[60]="BSbw25eBwStxMtB9m5b3bpVqfymPgua+h1DHk0p4s1SQV+nEl1RLxjZVRoZdarxgrruCx57Ng2XAh3bwF12Gc0o7PJEoJ4u8RQ9wCClUimNySCzYVYAraguvwRnR+kvstI",[313]="oa0g1BcI2usVZqtQnSHE556LF8nycJogQq+UILXpN8vfccmVr0jyuf3kMcCOgREiCABa7mbSOk8l+H8udk329Lb69NgxuIu+GQrMxNSLJQGnQXD+dWqOYeLGEECortdaw8",[57]="AsaG2gA3ZDefV7465gmnVLsmz4aZ0PDZluzY0GSLFHT+fXCVx6CorfJeH41JtA050xFsrFcTBi3FKOQuZdLxscK1AoijSS9bMMN7uO+EA6FlUE7NRg2AWTQbzeK2ADk3WL",[186]="gyd3UyYBBHNXoImDipp/MeYYsIoT8BXqbSSevMVzVXshwh+Kw+k9vkjAZw1sD9RJAO1eqxVAOEH/GRiG+9fKKRh7UBf6VAH/qnT7E3FFyrZTtI8UWFGzRRhAD/+1vUHALK",[161]="H8NVpQdfKxcer0jkFxSzfI3mQBhwEbwP7Ol3J2Uyfd5U4t83WcVGZeHoMFMJNZmyW+X23EwZiLHVJJxAd/c6jyxda3aeLV6i3r74QUHJJdt14nx6R3UK6fCgTflM/4dO2z",[267]="/tL1OKpUurbBOVAn1GvimEc6gPP3Xe4D91wrsLG8TcQhz4VtZaS8tUA3u0cJ1T/wQBCnveoEdrEoSWWnApix5ROjjAc4A5Fie0eJWACrWYgFIwnmDZDl7cPfVX/TUjZ/6Z",[14]="zzp1j7uePcWR7la764aPNcjKK9qEsh/eRdtkSE+uxYkE1bT6jPW20Nh7jpFSwZUq9MkJEqvvLJfYK6nJw34IxGMgC+WtCjQ9ffj0SHObkofS9dMIKa5M08jRDWu22aebMg",[22]="ZU42oRmmSBNsDBNOKOOaVXtFjucBeXRwljA4fwaTOpt0hsVm2V3nxZHFhr42yx4XaMNa9bXqxEf1tmD6H6eaR3afKNrGmTKIvPS3PRCxSYG7DFggGLuVka1HmfDYGdwGJ+",[327]="JKw93ZVh14FMuGuKXhv4jyH5KrJSdybZwOdau/5cd75Ft+q5R9gF9EKBWlI+GWYWb6cpxTsOwwTPbDw6Nlgj+k+PQouQjnMCy4wc8Vj2AxoSA93JEQwCxoQ+CBOSW1bAnI",[289]="tHuiOTbPFyFLhCjATUXKJAldNKj9xoZwHYOBXS3oJQlmZyNYm7zOG8pi1OlXlqbJrNHW2qRx0V9FeUvVbk5yhyeUv554/WPNNXSwHC67cHRbK0eI5VzSDsXXnaww3cWGSE",[256]="Py6jLrZePp/BVBpq+k4jygmMKGlySK2Wu1O7QzDIp9WoXj17LkndWhi1O8eYkaGoTtPZy8IW2yUe+qkACaeT4iF1vZvoN3we7WWeDEsDC77QxahSROX/RnI5xR/9Pko5ef",[110]="9A0+srIRkBA1+SZCDLnPFcT0yov8a7Teol6eTc6qL8j1jqvWqYAPb19BCPuzsi1kbplvRQvkp0IpLZe+fMSbS0E4DW5tuc1uPUqapWnZeGXdH8NFvfnAdT+vU+25VCUXpA",[324]="DGj572QmFuMWX2RXSpknV7w+SE2311vpGhFptRnJU/DLjtTvU1jpB0bIUyuooVV+XthAruojkXBjrHneAKoTGtHytPLQIu0LXbHBg/OMYQnFWeGSDvQchu+hCPjyUh3xyF",[184]="YYNAJlX6ear5xcPJ5mTQ7GkhdrtYeH4AO6xRsspSOxpimitrJHD114QKi0aaZ7DXT5P+/Br3Qj9Kf1LqiBzWio15b4NIDIWaBi3PA4/wI1j+y85uR68CYctUxsUI8h3FLP",[52]="FZUW0/Zro62Ex30bx64KARaWmTBGE7Rkb7Q6mHEc/2UmicHdN0wSFvs1vvYczF5h4RrjSpabSiheS1gP+T7cOR6p+uU3+hHQFJbp4pzSmc86zEtokPk7vmnjg3i25NESnz",[318]="o3gQP56pHITduDkwelCG8O98B3fBycgs6pf70pR44q2ZE83OevDq0XNBmo0saiJzflMXwyJVa2RpJdJt630SxLubvLzrwOO7PdtUnYD8uPbFm4iyLPg6vl8GJnnt1BoHaL",[432]="sGtcJHspq2opLnnb7ZVUiriMbocKb44Zg4Kg/ljc2mPFpsjU/Zu2wv2h5XE3J1+q",[117]="ZUvJ0jvspLbTv+g/eDX5cXPl3BbxwNfr3JJHw+NmpttEoOiuVJwwmCHu8e0JTWpyO5Ld6aUdt8xKL24PQly2+Meo9/33anWqTZMWnuuDCk25/uGF1LHO+DpzmxMZUGW4M0",[97]="k5OiEZC2S5+RSLEUi82Ye+CVyw4E/U0qhaQbbwgn38F7/vOvZO1ztRPxDdhHgffDDUFZfzrGjfgQFLBLJ+fMg6HYOGHZgkU39vOPlamx+Hk+ZB7RUzzNsOOqK5xFoUiw/F",[200]="t84LX/IJywzeH36hOQBOI/6AbxQ9TqMvioTou9A8agVEwV0xaTIjZe9XZSeVYxwYCV09w1v6iEsAJ4MYUGDwO4j+dNwUTVFA8idPE9JUVuzL3oajNYsKdDj7A/Sd8IaXnD",[61]="DgV3pkrY8k+RuRtWGx6S/ZYKw3qAkvlZrsgUJSKcHNDlkvbfSxvxy0JWCX4+AHxjj+EeUQOGgPZ8dDS3+W3U56I3zSsAQdnkwwiWLI67zR+ZMGvL+RbnKR9jelcRKUAc5r",[237]="cOZva7YzG0pkZhXUnQb3DwIFPrtyWqi+W7W0AvK8Eka+6F6ucmmpHc2lxoRZpF0HWaX8VUQ8yd0VTDpVmVGMkcSb3YLYjq5UhpcftHTsEY51H9bHcQ7WcQvpcAF4g+aZlq",[290]="AQnv2Ub4LcLLPr9zOFPDqu9c3Dbm6bQELQq55Jcf+ooXN/hINDKdBLGud9GN61jN9tGqmiUq0AB59vzIcJjvRBWL4ClVk1Oaf2ngQmwjkm/xNHU0QWPKPxaL6/h8plN7a5",[269]="RZU97gSw4UEeqLX/ZzjzP48ZqUB3PU4lUMPQY5FNjBhi95Sq0W28Xu5J9kryuYRoxV+LBeDMhoQzQQfLLzORjpAq+tjrHbQUvgdShi91eC2zlnTaYQB3rASh0+DN9XyzCL",[245]="Vm7exyoC6g2aqeq0XlEkoNVCInm+/Ch0Hrf5V6czFcJf9QIUJ8d+Yyl1YVG/YHjODv2MFT0v7aDHA5a3GmTMbDnqjhvASPzxPo9HiA41wEmjSCO+bI8g2iIVZo8Oa7upqJ",[239]="7o8Rf4DqI4XIZpLjpZLWF3PRStyf5JD6RLL9UKGcn8Jqbnkr7Sa6ebthCrFGuruxuMGw5/c/ucSMv8K7EbSHi7cTcGF+gXtS/Hi/b4YlKrbJ8iHe61frAGrKPx6gByNFAZ",[204]="huDRDevsAMK92O8bnETKwzcUIf54wbZwU4LxOESluTrvM05f2oBRBf0OTp7E6rSDBOSlWxG/XVlRTFnoYQsk1szSOHLd/jYRfMyNqsFOvY5CxKQdP5l+qMyZteObdZA+qa",[142]="A0d1gux48xBHDsWCw9WOFEDtofAEinZeF0P7EOJCc/PU6/KBlVB5nQ6XqTc3Su/7n1QnCelx4mF+ePQqq764KYTx4hHu/3Vjzu41iw+yJ9UdXcPyaHot2luYMvzglFuM30",[189]="NkVIlsK3YuAtt0rOU/bqWI6Ga/XOSh9Q30HDNEdkcHtMbnlvoB36n41QDgkkXpEPRxYQWirikJT11ASNM+BP6YuMCezCvpDhN+753uJVHGWZVdEUnWXYYiouqXl6yJw10D",[176]="09S7WazXk/4EspsY/Yyb9qjeh8YFAGkXK+45TfyThv88m7Dw9KdiQEfDwMDl1+wkUEp3pwytYQnuxmJLFW0/CGLsixflEpM6MqTFQDFcW4kw6gVMeOk0Nj/d6wMUd9R4i3",[81]="/6Ud4R9C76uhUGgrqPXgBqd1XiguAJfermInjnrK0+P/BiAE04HHjEPnKRE1xFpmQ1423lD0og0WCegwcW55FoLY3GmVQ2/EtrgZi3TBwCRFETTVTLy4vdb+6RjVTDQJXu",[58]="DOVpB5lUcvMZBjztkSaN8tt+lDcS6sg0nuRZ3QPQ5kF/cZNwn6wV3LjQ0xgByvQ0Mh/1DC6LONA8XNmQmag3AMn1WjAZCFzLDICGxJrd3AfYYBSOgBkLjHlAaLpCelYep6",[278]="JBoEUBNcuSK2gVQeD1u5Wg5r9zejTsPYrXwwxZf1wHL1JiseOF1+Bl4VKxOZ5HJllFBSPTYYzw6z+WxNIVG7R+aeqXCP5S+68bY6aPMEeK92/oGAQ9uqKSOrYS/7qhJ+UO",[191]="wPzPQlJvAE+jGz0tElQbv5DVrNOG90iGTsFBHFCr5ViOncxj/UgyYJxD49DejuG4pNLtpxo0iAm0ynM0EkUwD5+Q1/qkpJo1TsOd3ZykYK1Nk1oz/fJ5C0MQ3wunI7bpB7",[276]="BDDPCMUCb554ScXULNnGz9q++WK2q8P3QjiIkI0AClWsgt7nfKtuOsqbgZqoKHwjmSpvGRSAos6/RjKtEeoVqJ/TpQbntwQvgGO2I1cdyqVo/z09Z/vXiuP5p+iMwWH24Y",[71]="y+PH7vJqDGrUvzYSBxxbVmKeAkaoRgYvQjeCiJ0+jaSRqkvz5iULtFps1sdHNS5y3rV+CGsgUWwUyzSUHfklaR6eL3dUyN6Fhcm1i2e4SS7yxBjeledcIlQdbwCYEm6xoD",[295]="HN26/ZigTpXr/zWwntxvplIKLW4QvNdDPx44y5LVYJTerJZ0b24eTNpChAnHdFp1vZ/y3HSergLcPnmCViopZqvWww2CzGFJeMAYTRBi8FhO1GrwDcofD/Mmg9OkvUb0d+",[431]="yl8eggx5Vhw/aUszDCBPwHy+XZ/uR74MTj6Tq7b8HRZnSF9d/htclSK0dR3GojJJ",[321]="N7yC6ZG4hEllbUOmfa90jI6biTGDGt7NUVOMOnyWWXaIPtX9B5yvjH+Unm5bGihtdh56CEjQOKih2H8ec7DQM1CEDIWLWzWPZmcx3CiS0Mz6OxCVOslKvTT92tPibi/LSa",[301]="TbGwwUlJTrx0Bs/uA75i3eocV5TQOlf4IMLsKj3pklCxhIB5rNct7Xr9DsESMMUvusmt8uxlrKpZqoglxs8v/CpjRO/tVSzF/KmnHrlfRJ/Lz8/05UZUsqpywAPvlY1iOF",[201]="Mch/G5UZ0hDKIfMZqFKNfFjU+QGUVnf3yY5RVsUTOE8Df4G7FhDzkvpmAplSB5WVRjYg9sssbX/CdvLH8hD/m9lghwZwUk6By0pLi1kxjR5wP7SKv3BYeEOVQ/bBqVoW8l",[160]="YXt+LfdavaHf4/Vf7fBWaqy3UIBLdrJ4PowKR3PnIG3YzenlfXvIzUbJI6QHWbuh1llN7ayOhBpqDTHlI2E42FbjSyyG7Rx6vL+mitcuFzAWJtHnzsUiwDnm8nlyPKat2P",[187]="bQHyDNv7b8LBrG8hFFBMONGOXbDraqKz2m+OU5p5TvYsm9BdZrrO9TDTaaeM3y6Ajy753UNw8K//VFJrBWviGVGAXLSaWTYFsCxu7AicyrIzVbAuRN3Rh1/1muZWM2E+U0",[169]="HvukjpG2qNbTtFgm+nkumDz7S5d+SDySIgnlh0uSIwNfSCYvxMg2OZC+V/TAaX9h12lFTcb192Dk97IQfZVf/o0xsJhqhXc9OBZX/99liI8Wsl5m8gqWcf2o/fKaUxE8ym",[279]="f8U18Oe3paByTJG9VZOWifNxveCA2zhBvTTyhcVD38QgUjCUJT9khFeNssjauBYx8D32YWYgWSrEIFXAnmuvL9pwL6bNOXegsu5IeG7zuLt6ph7CVx8APOyx/m/RpVJ97R",[325]="5WuBgrwrkHs70+zlVolTn9PbB/EVarrmrR7odeUaBw3NR413UPtwgwPRMQgsdiPv4/oZeUi8hz6Ko61Hzc9HO0wfhtq3+C4rgcMZwv1oQR6QHULiJLI33aOVuKlJKuM7TA",[238]="Jj1ZR72KLtiEXfg5MvPYT7M6hIG1Z1PN7WiDIfQLRcJKiNDcVwFhhusbXphstK3EfT+qnnGZEC4f+pefUAd237FKJsTaEa8yIGPk0t6tY0V5JqOl6JIQevmjXDvo0ZH+tY",[92]="Jpd4axvvuJfzBGoCd6dfVZtn4xbKjh7m5tuUno/MN5ZnsW5iqjTgtmjM3r9Sy1X5oRuyRPNZ6gpzcSYJshImviCzqFXE+YE/cCAQ77fvCbsxhftda0oInQs/ecHaS9RDNP",[199]="qWG+eTk0XdtFjFgv7OTZ2ixoDLySfSoHtvdLx+3gF1hzhXUsT7ClIcayCq1GHFcZcIxBzrldV4u2iFuTobVNLdhndFqqeTd3RPY0JLI/oaFacFWAmxZfeZ2EZV1sJYebmo",[84]="GoPaSwwh7IdInOqv/hEO3vZt9SmRRsHBu4pP3+waHTKJ0lxofU8nvd8O1bHYFgVGPV9T7ADf2NBQSBgWnJCLJodorEmFWKrOEF+rAD2weSgHR+h0cn42CwUVPuc+MvqVDA",[134]="iVrS3BHTy/OFN0/RShQZGZTJGFoxKfmwH3Lz9taLU5r98EAQv4dF86n2NbOp4gLFIs2147jHV181TS83b2pmZnMDTDi693sxSXS8M726slhcFqAnKaKE4UPRl1v2tJ2ryt",[179]="cugqXhnhNPV7lv37cDytQGl9A7Mx1UfP91UApXInpR4eUDxznqqWypr4k+fQIWTllzySX+vfa9gBExtzOrwXnG0GGEhsTRI/dtMjCg4J8F567Jen+TX1KlR6c5ofeurxsZ",[297]="hQX9CPD50S1lChGaLV5Bnrm4DfBClCWaozjzNYzj7M+09pFpiFNPBKtQW37YTTUWtAdnBg+1xohsNyUZ5Dp0Vi6CcMh8S/clmCMfSVLUVUm3NRNQJ+QkU5qLgzLQXsxl4f",[255]="qx5jsoAXTWiKxuvSgpSQDkhF3uPnhbtyQQKEw6CIppN/65suPq0QdPPWYEhXo6ILRuoKAL+UsL11BkpMZUNujkEguYxSVMf0ho+d39FOgiub8xOkPQffSLunRt6eBCVp+1",[322]="NLhThy/h/hZeywT70whEAL9RTETxfrepazkiasGRhIDJvqvQN/n/tzSJYyI/+53He/7KUInsj4U6frVyQ48b2ePW2tyfycMWlam2D4HrH9aX0XJNdgXcuRzOIjS8S4ZCd4",[215]="S/87vhdKDTY24CPx4+xyoN2ZWISpc9uo1P1guMnezqSEh+aCgbL8ZqQ03Kbv8x1XXBcm8aIX5Hj40p+2LS2r/nNz02Fl4Oksw5uoxv5IEAcHlFXaW+fN/lMre42o9Ihnvi",[164]="Y4sclfkLKow28dzjIPf5z8wWL1pEMzxeSqu8ySG/HBhHIvC6b+AdM2DJPbu6NDD42Ne7bh9AcTX/LvaywXYUPoWYwqcxEFzRxpzdL6rHdP9il6ZeBQN314zOr2JfsuyyeK",[218]="Lcju7tMTD5P+obEBntTDA6JK4HJH4bJR5jwO8t1oAH8VFqD+OI7gwR+E304pKyX+AyI06Eo0jAitJSEID9bgONjveZV6XpnEWpp921KKIxoWVf6wLXT7F10SYR/aB6tWlU",[243]="jWIcc97ttLHvbjQSUnxYIb883+qYr2EfVA6pH8mPKk7vSvzSc4pi72GMhVvu3JLESpvUMBM4sJkjJFncEy4T+kpj5G+jFalLZ0ReLVi/Si9gRzSEQKrSSAAFfN+K+s88MU",[33]="JWur1He0gI+P2+37mdSbONJVed1dYuX4kXcLxA83+6KIZiC4ZnF+6Ab5zjCGG8dndt8qiwq59qtmye/e/0xK5T+opBDA4enJGQMvWh1VwYCfdf46CLLHejFxvFqJ5Uo63q",[288]="RiDpdkr7NKaN7l26TRpH4Uq22gtj0fMu/DlUJQEBWUz4j5u0rOsprZNFSONkSYudkhq6thynrfdZERIIxTInjq1DPu3k3s6TmJf1nnSBs94ykknRjSWY9XyudZ88KltIgH",[59]="dZWvV/mKW+NtP4kiS0YMxlVq7VMyyrrWcB2bmvecWKCexCsEU1xjLYAYDgyT/LHI4r15AjZxkCec9wqv4MBvCRB1wZ+i2uwkAdK2J0jMQMIXzAsRnuvUUVvQK2z99ILl/l",[178]="Vce5A8w6cAjmV4Qj5KvyLsfob5pG5+ysB51J62rAl462dLEvOSbzKmJr/3TZVM0ymo+0kRU0ssXXCBAePesMM9qkvJmFa1BZjlSS7S1j7zA1OljbF6gm2Os6kRlXU4z3pT",[116]="En8rfMQryv25ZeE1uoxNUYrT73rQF2P8/vXl2hqFj1BYc2Ec5Y0XRjIAC6fl4SrTyczLpKL3KkRmk2FQH609kSEJ9JHEeHh5ZT8MrxJ3oJsrx+MOm4c9jZ4hpr/Zf2OffR",[99]="Il/Ep1M9RsQxQHHMG2ELAyrFtJHI4DAz9BX3OuidhlbnehGZCqlsijEcwFXTxacrIdaW+Jcg3VvdLYdxYXWe+rtB09n8Rico2ZhQcl4t0UJUOAzy742VLPp+7xSnmqaIaz",[136]="nmjDLLktkBr+N66V/vvzDaab7jnOnp6QJIYMAyumUgKLoDr1gU7V3EyhyrkAre7tREBwaI67CoWeIoDxJHBTGNfyypbR3i0fJLSMGEnV48lAgqnFrn5LUdjewGw29Gsglj",[172]="co5yK7KF5uS55VzBwwXAZngmH1z0tVzuVknmc5WbjYdZD/Qt39wvxl7CMYOFsTS9k1htgSg7+zU5uCPV05uoZIasF4tLgqPfxVqMHv82nkO6+vMHv2rusHQg0+VrZJy/0f",[94]="idPvySgtbzvgIsie/uZnQNooVgdkJpQnPI8oPwEKfrdmQItrqPFsWqrZl76MfzgyclYB+ibEWoY9QWcGu0mPcxfhyAFzPvbwPbhiEmE+rFSL2TmYN+yb+WhECkjOprGiTP",[168]="JVyUrXGcXf3CXdb6aA7RDcGq3Tft07TrKcjpUDc0dAlun0+b45h0hWg8TdeEGMKWq1aVFJtTucvpUwhPlcJ4JbHX0bR0JUD4iDueHkIvrO5ijpObEuw1ursCgpem0MF02P",[30]="auPKiz63L+3USMUplR9xH1gbhsFSCpmEz9nnJua4fnnNozjaL130FDcTUFyI5O63iD/izXeL4SJY/Nrna3eJWc7JwpHw3e6fSv1ei4wojmtHVIaKqK3b8Z/AkqCXWD2i7m",[100]="nMXjX21wWSvKCcUllIwHOYOWwLwI8eL1xuU11HN9q8Kh5tZOJIv3+gZ9+x2WCqvWkrFu0XQ6K+OO3PCOr+w0HoYg5rmYl8aCR80Pa3lJnMN8RZpVFDCNOUppemPjHiR2Ki",[159]="VsWigV5Liheg4As/fUI/vWyxGSfyTsbVQqdP7DZfZABvG2rzTaqf9GXjrQxVepxrFxfqTqtiVzOnmvp1BNmmnUqnOUQ+hNx8h2OfyzGkL1nt8dG44tO4S5QI7ioW/rsqkN",[328]="PA2gz4Q6D9MTTSZ2HJkulq0YoyTkL9FRCz+k4F6UeD1MzQ57nDD8jCR2C7bswYhmp87aTcdtzT1ojIrHpjlT9Z7Ad8A1PS4rmFy0eg+ocsD6ePiMPJLU/rnPUm1rM7bdKM",[240]="/mgp+GzlCfpvOrqvCb/n0lP1ACfdLtY+LVFDek04yy8nxF627/PNp+LoReaj0jQPx16zP/a+xhMprbF2jHT4V2SGfXJaa4I1sEAY/k6MmSrqQPZF3czanEL1zJfMRvYc/d",[202]="lyeZNvohQsUNibPklzHUJo0dAGqVf79mrSNr712dOsc2b9vl1MGhLeei3EgqIzLDlgGEFzSdHTgBP/h+469VIg+KkvVSnZxYI6qTZyJxgbnxCofwIEmXMveW745OduReDY",[149]="aQyDTERxj7d0SVcAOYBXOZYYV3p79eNU7PGTJYjVBOu66bKqeTdSWGvkGAWTsLUt8/8G7yItY3oIZ0P8EBnnhqiqGeSBFnpJJy2xjAzmWDXRrWYFuvrthj96Zcj6sQFqwL",[50]="nF8z4l/MorHD6DYWKTUIH7aDrYh2TQuWsXqygWXC5uFLCOeTQ1rY0X4NcvS0GBNgRDNi5biptmSufZChB+cQI+GHdSy+PLf2KOUUjRvz5pZYTte5tdUYRviSBZv6Su96XJ",[299]="WZjpnVERxSyYTs1WTJNWPfOesxR5Q7PPHgTBIrtUSeaHtQCH+dp0ZrH9yDTeJGGMT18owvN1j93SQWfjxQxvW6/iiV2jOz7/HyDrw2JkgPGAK+JJsJOfyoEcZ61Al3/EA7",[292]="OOP0FqwCkiDNwNcRAKTxwQsAnOox0l0W2pqYhGZGz3gw2v+B4ek+AkRA3kDq4tjlk9xYRVsvJY7mC9FgbgyExUI8d3z2wKa0O6HdOa2x1WXx+20rJ1BatyLlm7LGWUS14a",[39]="6D3C/HcaMoBA9Gr2viJiBCf35HLHQYWwW+bcXMprCodGg3KRwo+nvYP/4QAp1XI7fvLdYpyHGg+0kcBg1nGcjrUg9n2EQKD6ErBopHypjrGMWs8YR4YBJk/p7SRw6vQONI",[251]="0LJ55QryyoHnWOBjWv3i07aCTL1LvcZz9drqgg/31HQTZzUz8TQY4L5i3Fika07nCc95NbSlvNPixk9+wvmxRVkqLqaDVpoCod/S8EUX44PU+2fdxgloRH78LRtdJavv2B",[135]="URAgyAIJp76J6pPF/56lTAzczn63Qsnd6o2kEYm5xGqjz0rLPvk42KB3ANbkouqOCQ4rdFbHRODyg8gMPQKNAOsw+e1wQ2Zt3Tz7vqGNGLZ3kJ8i89VzBGemH7BFD5aFG9",[49]="p1CB8VxzpaT1cXpn0/3m10mEyniFgxD46clHUY1efOR+NGlWxNi5YoHlAoudXGAZN0NZ7b0vOmTgfEtIwUxNU4zI4qPaN601c+xIia9295djDLbBYgraozaFAT9OetQD+r",[266]="kFMDfAHwKxw25K0jSMqLQ+Y1Pgk20MS9c/pWaTEZWoz90qBuGzt3SZGVNtkiXwKGEu7HuuahOsvPOVVA7LBT0MXmFiiEY/hEn3UhGGDNCZprC0ZzEPsUURG3kHHZFvy+VL",[2]="P1mWyFVFs/lSG4eQ1Vz7a2UKvLRlP3VNzGs1+H5e2QdvIbNM8pvm/4GkRCp6TrhdkVOfYz2UhAVWEbJkqCh4UVPsaMu3y8DySYME2uh1WnjJgrxC3+WyOXqBCmEcdvy4q9",[277]="pcqb2q4MD+wSJ1OvkXujqgpGq9Y4zR3gRE6hZBOMcCgx0EnzhScu4sooR8MzT2LpWPeMbQA1DNS12bpu46ojR91xilb3SJe8ZbGgJjSBg2DW1slExviWcd6JFlluLuzXmm",[316]="aLgw176B3AXWdhH6zJiweo5aZ69Qr6bSpa51MDFAlOalusNOel9z4dRZ+T0WuClwTIAualCgzMt46tCLruTM/+eg1mdHfbPQINUj2o0S+Y2ES1pbR/rEZggII2lLD4e89H",[195]="0pzEEqS6jhmrAtcMEX167GBgffVhf1thpADxoPUS66Fsd27TeERt+FS1Xifbl6WW3VUKk9//l8jte2J2jGmJBhci3/DcNI52i0XhSeLhjz1Xh4DsaZTg/68i2Fh9hEZ3DD",[68]="C1XjRt9usfX3OZyZMox41aL4atnyP8KM4zkK7Vsu7YgsFzMR1MLSaxQ7BoV86AbWNAB+nNd9KfZyHO6lAnA6WeHqCxgYe6Lf9pNBwzn+l1KGFeX1x39UgbscUgyPIkH9/L",[25]="wcc2ZpSnQcZlf9py9se2xcou7yFqc/2gQxSYhRnTkiGdpg593cCHq6y+n7BNlATa7NDP6n8fx5uG++Pbl7r30y3g10KjyEdjS/fKOTMXEpB9z5wMqeHL4uvyJuNB6AwRwf",[83]="OM6r3GXNh/4priXGWV5W7kQmZVHkxZenAvNKHOfooBIwOcq2a8AanJycYLI/pkCGLqEFLy3cU6n8YgCFqFr7wpm//IIb10TyP6dd8p6jIF980M6Lk+jx8VbWbS+9rCeaWw",[275]="ovSB8C89x7Nimks1/MgMluqSUAsDFBH58MVAzSUnDYwgwCbWv9zMd1TiMHqnHUKP51v1ASt5GYoWGiNIabHdBan3kSRiG8iS3Uh7hYJRpW9G+7jKZiiBZwmFXKGzOVe2a4",[145]="+s4QhfGig/Xg+F9qRu8jGEcgtugNmWllmtcpy99TYS7CPzT6Xa/ptwnIiyfvndz0DN8rY3cJrHYpSQUKHb0x6/PcCj/VQtC5DIZ3olrOcPFFezPowFr+Y94ROXsPv8h750",[44]="InG8DwzGLWaHLji15L/Wbv5FPgZ8uf1/04MP9zVZyhphDmR0zshFktuBNOJ7aP5WcZBY6KcA2axi0FbhZKpFcMbUYF4zqegUvTw4+m21DyDP9yg5G/zOBk5wfw6GhXPTD0",[183]="3kiKFdaEPmNS/HMO7YrKuX8TME1jnD0pNef4F551wQc5TMaE8jJp5g9k9PSFMTIlCICt367jW6h5llViBksCnA7c8KS/4pTrbbM1oQIvZC3WXSy6GDV2CwrylZ6KEp45GE",[18]="H0uXiq++o+MGATGTHtPc43idqhgYFr3aHzQe8m+GPIE58mU+U6tqmWTCK9sG7dYr6Uvp56XgyArJHWHbK0TLN9jMmupqPmmaZODF6cEeSfYsDILkqfBqEE1s1TbpzMvJ31",[226]="5GFsbt3t2Riz3Xpe8CcyvcbmVP7tb87Xn/XLSI7TH/M877EcVZ0hT1x1AYFHJXAFOVAAxhkiiZeh2ymk8pMeh/JSGWm9wvCBe4mDiBJHTepLN7hJm6UI9SzcTCzZwNA4lX",[181]="doD0bWFc4N8nUqa34Hh8XCIyH/NjopthA8mxelJ2ENPNuw6B82LSo2W3aNLEukN20/CPx6cthC2f+XDNvwFzzIOTu5kjlMcilzZv9gWsb9SMyx+EI6GLi+EIiW9dorwI0a",[121]="cv33YtGVBRxKixS/ikJT8xg+KPx+SjXwOzqK1uF3iJn/h4Cj2Y5yezd0oW2iu+Yh7Y772m+swpWn15tunu8eEPJC+0UpOOXJxlEeh70U7N35aLgw6baR4QdhyV7m7c73zA",[170]="looTg1yXIE1+fziMTx6t595Z0qh8BGqwN1fTqcea5UmyUJSJELWXxkDILL+bcLhxCHoqX66aSjCFEIXwzrK045qNW3kLt88T1CiM7Cd5QdN4DiNIzW6jqx1Q5OqQQ0g10Y",[103]="S/xVeDadAopWCvEPNVK8eYWAgVxBaPAyzfbl3P9ra/ywrMqzk1D2DRgnscXfwzzAwpFLJrCla73BM0w36PFbECse9pzRz1XnToeVrtLHey2E28W4pymm/gAjaXccMk1Ybm",[56]="UKU2Mz6e0F5vAuWrgsRni2+IrisK8ZtkMim87EMicK8UZHjYCnVcMpQwuvlrZdL0SySJg77+LAENrtCXzKPxyz8H21X4hDdLaQXeWVHPG+umKgjIPfiZg61oZUMAMW7Dne",[220]="oPMiN8qyoMuLGhDUa/MVZnLIOWZ/dDJPKFh8cc/NG+fSj6A4EIZ5Zqf3T3SEyW77/c2TcV4gBMiEZjNsVVb7v9iB+pMdzXwln17A7ppFrJ2P6fZWxy0DwqU2IK2eENxKKu",[182]="CWR/MTf4cqimiYuY+xBGUoaibSvZQxE6bunu5R/sNjfz9u3rLmLax0D0/J/ffsiSdbArPff2k7tvXvmG5ncbDdtPJ6eVbCUBMmk8zd1Z7EshXGcOdlofBNUm5vy0dfFPIE",[70]="yX+uA3fpBZRlods4pj2kXTDUx0a3KJYS4HYtTASt00Q1CIDJEACAJ4e1nVqJWex92Qnd6lnCb4CUhpMIr9Wp3S2pLaUHyY8OqlRNYlVt5pnLLGe4E2qfZrakeRBj+WdYct",[309]="mmdSUtoE6QSk3WfrswNQXpasihQzRsAQaIjQbc3gzPfdrTYyySkdulrndOJbNT8dr5UOlwlEWTzOqhnHi+5pHILFzVWkAzT1dLTCcHc8e5oSNKAm50Ghic/ewJQ1bC6Gkw",[32]="xcX3YRUX6rXvkv3diFIf7Ai1glDysjjfmelTlk2Q27l5iAvw5E32FJ3lWceoP0rXMaVMEgkbSAb+84FJXxlUu15dkS7PD7UTOTbX7tqrmfrLULIEprL/tz/gBtDltW4CHM",[174]="SZZZaKBtmv2LSUc5To6xHsh6dZQX0EdmmgCNwE9Xoima0xnAlYsFwqxnSW/nI51xIgaFdtqiqaLkvYgSLHj+GCDRSzCepSPXTTYYZwAWuHaxrOV5e3sqcW3jhCDTJlMm9X",[280]="x0e8qXwWdidCG+0gpxo3UMJAbDCF3ywnUq2R8gKOfChgOsilIABMpznyolBKC3ZpTrobh55rknlmhUB/qq09SoHQH6QCizsWmxlocswEwKJTnVDKykKmIOGpx9bCYJfKZu",[192]="JnV5L71CsDCXARzzaaSSPnNT0sCjuta7IiXbpQHbKHS1CiEazUVxJ9JToUFf6GL9xOQBQD8MWADSt2oUXSFM+Badtb4JWy/z9xdqmqSP+bhqprySlT+BFYEXqRkJUGXOqG",[219]="sMYUVtnpZOz0ZxIU1AVyM+kOJ5jrAF0tcg6LnMx9PeSFl2agHY/seMrFq1vvFh4ZgAm+hh/jCs0jj7tm1i2fae6lkTxbTRo/A5BHeIVHk2pUnQ25N7OxFycimc8WAPkO0e",[175]="CT1hmOKcPBq5w8Ro1Y0NBZxzEUo7N9mtG0KfMzz+5GmZSHDmfeKSr4fWpT9XN58NUmgdgePcnsfq1CjVuoB9Gmj29Z3IkbsNwlGvL6EMMmIQcKt/KQOobY3xgqo5xD1rIs",[157]="GIzJwGKi5f2LSrtqul2vXMVSbVyK5C4z9bYKa+63ryj9IG0q6XUfMPMjQGjtjdWF4sjs1hA9n30GZDlVi4jlwyCQo1SihZ/mSXq+k4uXr2oy2PiqfJypImx4UF+nK/qfw+",[54]="TdWP3WA4tmmP3gaybMb9D2NDV04I/mPTi5U55PL7rRShLHCPA0xHXZ/jScMVW1UQcsjYaXiw+p5/K/uQjoygdfXYoXw5BgxhCnlnfCepNl0SEmk3dav+LrFibmIiSjE2Fl",[206]="zjpZ/CivtuuByTmIyWnO1s+NDjyQxdhTBTeIvSv2HlTZ/APeaJGA3dXVthjDSRgHBRQ5YbtcsOVLTAzRbm/jhHIM+1npzCk6ohglxhItaMSxGv3ua6M3bwi/Rc2PCvcvTV",[330]="rxMnbGDjujCo7EbYAPGgPxyNi/Y89HQdiOO/KbUsBE9qSq+uctYWGH5eHUHFlrFWUGCHTaYPe1sWImwbR4DoM3ENoYZvvChYHOOgViubjK2wR+htWap2+G",[130]="K9qVuRGJN+l0bZQTB1nHHUYb1zMI9CD9lT9S9b0z5e7K5KBmaobyiol+0rU+NCsa/0XwvQ6fL/aAWXRe1xV6OH/O6sqrUERJqDywijZSgDEOMHyPt42W0fFKgStTzZSUNd",[26]="JX5gBAQfUA8Fu6ihCcux9gyo2FW2TD9R+qTGZR+DtdWhG1mQNTwoaQDO1C4/4FU02g+8JS21IrDy5BLcecRJfn73DxHyY3UdrHMCzKdJGX2Y0eUG8NiJ22ttvpzc/wuJgJ",[105]="cB264WAM4TZ+Nl7CtW7IKs4Xv/DxfJA/58ocb+ecmYfmnUNYzPkekLLvqpJrfgg4NI0A1NqAzzBkjQ24SM15hk/KqhPqx87Eu1IQxNm0GMCAW3fEVdGtR00Sw+Zu8K0FUT",[11]="bs2lAlPrI1r+PbRlD853Cj2GURUaZavv8aZA7mFTlQNso2jQrbM0Splvhj+FMaMQicepay+cL0QCKmi6yirLng4C9p0dsS0+Y9KpJ4iHicdOO0QR1kfwFjd7u7pNbIqkDJ",[132]="lNSbFcmR1ECSo+lDSNbNM3ADqsWqGiLN0jN0YdTVtWIIrRhDrp+abGeXj42wlExsH4Xq6jFN6dL2goy5AVyJp1m0o8hIBOlPKvXbwcEdg9SkUxgSLDw7FpbCRKWzQtla2H",[73]="CbMXMHWVpcxBwwABqy3OQdJ/idDYZpXUBfi9aJX9nh07QZiqAg2g1kDlHiNtsY9v0UTTUMiyAKSv86nNOxeKkWvtLVvPskLIUpZCNGUXaP9+pKEQFFWiAtlTJiksf2ahz8",[23]="2jFCIornmNuSAS27Ce27Uul8uHasvts+W62bKwrFIpEtMkTSWPErFdfZ+8bGifBiQiao/4pNSdmczoY3tAkmQiBYjvtr5gFSUXfSwt7Uc/WkJeE7X6MdYDr9xH8YSkEt9r",[122]="oxOMSBd1emgipU1VBTxn2mANmQoYCZvx4qluXTUPa/w739b/Lu1VPFIgc0N0etTeZwduxvFgMxzNDR8OkAne8ub9kOPTNxbgs1MtO7h15minzVBwT0WiO/QN1+N7fe1Ddj",[287]="Mu/mFs24nOuqcu7g9qV5AzN+sKN7djxwewNFW1p2/br4otjJNNRshNhtaJsL2TJIRqxlvDNpy8F+2z9+Mju2tA97OPRK8VDi+RpVoZdckPF/OpHFoHPXHdu9zTJcdKCc6W",[10]="t5/fgaDpRgM1r8PcrOevXtIuxAj13+JcyX2j36RlNgfn2ZgCDrjL5pfXlMCe6L26z/gvybuIhGj3S1USyUnAvSGvoOUyUd2KuUyWpPgVUUD5csOcJ+i62zRi5WQ5Fq31BS",[246]="VARzIt22CmLJh5qw0+Ve9Bb+H/VBMHIsto5UDqM8JIgUmIP/3vz2MvON9MUg/8gA6XbmgJd+RJDmT96dAq37XR87PCtdgkuT/MCkMD3dtQ1OEA0ZiUR1F0pWJDLplt++ys",[47]="ewxMJt1DIu7nd+GFlCEGarfRFHx90DZ8DG1pcPUh7KB6s9GlMucR2nNeTQY1MXdm/ziePsoeMyIxKmbuZEFL+kIWVBF3GHzacv8DI23MQajSDAtaypHGMMsFKQEzeXw3wf",[261]="EwfHOmiB+hVZlElIWNyCIuNbenc+7nB/PzWKGEGWMCcyLGryyrItKhs9baa3Xj5/bcbruY9lIYSdzKQPM82dnYUY2ZxcyMZkMif8N3dqYRY9tfIWSBiTi/KDLvOyzUZB2y",[158]="RwDQGr7FiK3GyuPHclUHduNdlt3FpXyOF6LzTgE2rnehOEmL2HAVjsAUKSRVyUL/S82Eby2C4sXrWH/rCNhK175Uom+RmF1mZ/R9bWNCD77zpH0PRgAkk+2VS+B24rnzlK",[36]="n8KWQ0h+Dazq99TIoNXlfd3/sFn2l5H09SioPWTph+M1l+L0DyLCvAQL5TLooWDOfl/14UoI30mpFYwbBlbuucw3wTOGQpz39e9sA0h2eDVmexBDZgf+QoAeycHQYvS7Dh",[194]="zrlyPV8Ywttm+Y8pLrPSW3YXl7hJSlLJlokhLu3P2EN0aIODqnkk2hlXQfeH87MJKHpApZXCtbtzt1VR2pwF0AVLM/L5J+RkpVboqWu7fanBaz1aZp/4F1yp8H07vJgN95",[148]="hTz/3ayNFuiTxaV1w9JGt153R3W4leoequX1cWFOPUz0RlR3/ZboxjvOgitlW7LOxo5jkXMAfIMw7kalNScAOkh2vFv8B2kHxy3z4zZpEpxc4NqI6YScmkkKER/TxofbpE",[315]="Leti3B8yv9ZwVS6+Z7Sb1ME45mjicLYx5tVcGC5SqcrrVIK+z/ATPcX9cLGvWiTVQ3h77eLv8YhXB4U9qB1G/IOO5xMDtsJfWDrqP1UDFzYMUCg49s+sijKnx0K6lld53u",[213]="X1fOsDV5UT6j3BTSUqC6iWCt2iLt4Lux5GxkkpLZDvlm8oQuK12ZzhJr04ZiiBuchXFv1GyvNcTGY9NG3yjSVtlZfoqA6h+6aQ8VTi4CXxjPqjKSfNWKFOUkRFf30qPCz2",[144]="6Ux3gEV4a0kNswsrc+JtWjeTUIpLlqlAe3DPqC+VfJoFMHMyoX4IY5tQHsfhzTm4I7vD5hwTzmqHLfWHfLnJ2he7N+rSxVWKDuURHrc8dlyzggW5Qzw/7Emm6NVaLBhsGJ",[259]="COwLosjE0CMKTd0C1Wg3gUjv/VijpzSfgc7/qmDJ4ITlCbWRa4S0TyaD6+SfOelNnIlrYwmNNrTieUH96qyY7nWRvu6OcmcX30wpbOg77KDYFXF+irF9ZQ1spSMtDK2ir+",[43]="HvGjlhEJwIxFswAbZytjDElZTji8wCByCaZjGrHjTmisfBs2+GLYwan7EilYHMUOegJC87/5EhVlkRXiPKCynFpCdAfrZC12m8wsrTRz7fOLoapPWY5o65OZ3NzuMT7tB6",[249]="3y6WKsRMSEwdVb50XhZSbu4jdXpejtz3Ey8FY/hKKnPW6D+nhW3xP/2oapkbYSw8dSXkJgt91qjKSo3PPCScnLGA9NhToHZzjIblpc9nWITZVRT1CTWASMYNUu4vdDCuHp",[247]="PQlEQQ9ghl8Yl0DhJLta9D+yGPNuJQyYESdec5CIrP25hUse0WCl/JfdbM6/yt41RON03txEUO5OXzv5kMV8CMGR6toJyNiHdnpvbGe1i5YQHSvXM2xricLC0LljYXsQtj",[208]="zRtGkLGvykc8ApVLU+m/iHWm8elnl1jQKwuFzRIcq4sa03pUZLFJaUXyNw8EVbFt0LQMwDOQPJDBH43nlnwF1EAhYH5G2rzs3viUK9d9KIXtUeJpmZohEdnNTMOWhxJYjQ",[223]="vRmFVb9DJtXDRMJHv7UEes22rnEXcaMHuFKsinVB5Li1yBCOgG22AKh+9CbZOMlNZxrFI9+aODAlu9tfSfLC2DP5yeIhvDyR0Ay92wrDpch+4bzyMAiqFb15R5iSAW+TjJ",[123]="MbM/Z4VT8/VKLdKcqxOfOOvaeuLoqrXuXmbkxqMdnz/3MqqTHDkK8nZ8iG9TU6v3hUAXDLyLeXHRrjS+3LIJVuYkj8oNwYyU29cu+imaY0gu+TpODuobg4QmWMxGThlyIm",[230]="noTQ17gn+D+g2s138FhYKuJEeZJBuBonjVW/NHuXHD12PuX+/1Zss0vqh0aEbJiW0hTzrZMyUMZ9qORYd9z5N0X9yKRemfC3oDIHGar0Zty3cL4Bfl4+V70CFyn4dv4Tsf",[254]="qh7z0f+w/zrIqgJiXhkQscW1K8I6lrciu9Idrn+xRRAvO04lUsPVpoOqran7Jk6h139YsGLcIcXuOdVE/9tALzsUtEh5LpeuR7NUmt4cu8oXPaYaQ9FXRyxa14cM7xlihC",[95]="yZ37yLqDPlWS0CD4rdNK2GEPkn1EvYaTLkIbKUf5bS9nOodikHmP226/464QNLqry2z/rSwlcKl4etOJ1PUP1CbLW7hTr3IB/aCTvqlRqJfPsAq9bSzLDsCq9O08xPgGFJ",[222]="C/B011RyEBVMH7MrTgx8UGMIoKafctUlR9UkB7AmIvYrZ98OvPNUustuwCL3vKB5eL7V51iollxwX5OyO3bC3Jko2dr7lpcuNbiXbR4LRZ9CmO0KlZxabb+eIWATlA2If6",[298]="9/3uUfqPsRWX+tiVNRCtkOHtt7/+fJl+WLDF5XPj2/kKLYujwBIcLsrWj0qojSAycntEjjyYpkxEu9gtLUU7b9Z8kms4gpTwwVXh2whQ4tGKs3CTVWX3B67Ueqcxyd032m",[312]="HUKoiquu6o2SwF8aQRjPC+uFr30iA500dUVa3+SpAqrbrhYKSZ2qgCt9kGH0+5H5Jq8+WiCyLjqAHoxo66I5XnhKc/fe9MpShI9X/h+8hMjFIDzftDg67skEc3L5SJgyYP",[41]="7MwITWR7f1FFc22NV6ntb8H6W6Jf6s3QsknmwgZgXxIawp22JMT6Ay4Rj60Xpne5e1Ei7rZaJLZ91+yF1TD0Bmsg+0fq4zKAAIfJjYcHFUZ8DxpBjrKCU+wH9/NG1tVasu",[147]="iJ1PF2b6huZoiI+Vn3o2qjpDWYRTM+wBv5eNLu6i18lQGAYuzoM3RCXqM4/gZitUcstaJixKbbEdbt/jbIIoF1ZtUnLALDByOZVFYuskC4j0PfVBBA2SjrT5pxSgP72Hte",[88]="2VDs/0QsQk7dY9GCpPew9uvwt9H+tP1CMfyHyYDpX9ljzxva08QTNK/izCPURr8fX/KNVCnei7x53MTiSzJ/BTWxNPfUJGyYA0ZoIKxGX9wErAWtMMwZDNsQ+og/wF3jtn",[53]="NW1RZDNmTAfQTy9JrISVO6cdZ5Nkz5Sh3lN19aMqE6o32WT+p/8r6s0qifqwC+1l/URmr+bcEIfScCpv9xSDepdPfnKHK8WUf4QzSPpq8VpiBeQfKtpFqgBVclRdQZxeWX"}
-        local _V665b1IOIO1 = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330}
-        local Il4d3e1oIo0l = {196,174,186,22,137,55,97,237,50,96,50,135,148,130,146,3,233,184,210,20,190,245,175,200,137,151,251,19,254,146,161,60}
-        local _V71dalO1ooO = 2031
-        local _V12ac_00l01, _V2fc90Ol_II, _V7b9dl0_10I, _Ve624l0_Il0, Il7347o11lo0, Ilfa651II_1O = "", {}, {}, 0, 4951, nil
-        if (919 * 3 - 2757) ~= 0 or _sbyte("V") ~= 86 then return nil end
-        while _V71dalO1ooO ~= 19438 do
-          if _V71dalO1ooO == 14346 then
-            local _fk = _bxor(49, 84)
-            if _fk == -404 then _V71dalO1ooO = 16703 else _V71dalO1ooO = 3621 end
-          elseif _V71dalO1ooO == 17525 then
-            _Ve624l0_Il0 = (_Ve624l0_Il0 + 9) % 65521
-            _V71dalO1ooO = 19438
-          elseif _V71dalO1ooO == 2031 then
-            local _okEnv = (#Il69ce0_O_ll == 64) and (#Il4d3e1oIo0l == 32) and (#Il631eIoOoIo == 256) and (#Il0804OoI0I0 == 256) and (_load ~= nil) and (_schar(65) == "A")
-            if not _okEnv then return end
-            _V71dalO1ooO = 3621
-          elseif _V71dalO1ooO == 16703 then
-            _V71dalO1ooO = 19438
-          elseif _V71dalO1ooO == 3621 then
-            local _parts = {}
-            for _k = 1, #_V665b1IOIO1 do _parts[_k] = _V5274Olll1II0[_V665b1IOIO1[_k]] end
-            _V12ac_00l01 = _tconcat(_parts)
-            _V71dalO1ooO = 6627
-          elseif _V71dalO1ooO == 6627 then
-            local _len, _i, _di = #_V12ac_00l01, 1, 0
-            while _i <= _len do
-              local a = Il3f2cO__0ll[_sbyte(_V12ac_00l01, _i)] or 0
-              local b = Il3f2cO__0ll[_sbyte(_V12ac_00l01, _i + 1)] or 0
-              local cByte = _sbyte(_V12ac_00l01, _i + 2)
-              local dByte = _sbyte(_V12ac_00l01, _i + 3)
-              local c = (cByte and cByte ~= 61) and (Il3f2cO__0ll[cByte] or 0) or nil
-              local d = (dByte and dByte ~= 61) and (Il3f2cO__0ll[dByte] or 0) or nil
-              local n = a * 262144 + b * 4096 + (c or 0) * 64 + (d or 0)
-              local b1 = (n - (n % 65536)) / 65536
-              _di = _di + 1; _V2fc90Ol_II[_di] = b1 % 256
-              if c ~= nil then
-                local rem1 = n % 65536
-                _di = _di + 1; _V2fc90Ol_II[_di] = ((rem1 - (rem1 % 256)) / 256) % 256
-              end
-              if d ~= nil then
-                _di = _di + 1; _V2fc90Ol_II[_di] = n % 256
-              end
-              _i = _i + 4
+    end)
+end
+
+--==================================================
+-- LOAD MAIN SCRIPT BUTTONS & TABS
+--==================================================
+
+local function LoadMainScript()
+    ToggleButton.Visible = true
+    Menu.Visible = true
+    IsMenuOpen = true
+
+    -- 0. تبويب القائمة الرئيسية (الأول) مع إضافة عمر الحساب ونوع الجهاز
+    local TabHome = MakeTab("القائمة الرئيسية")
+
+    local HomeCard = Create("Frame", TabHome, {
+        Size = UDim2.new(1, 0, 0, 165),
+        BackgroundColor3 = Configs_HUB.Cor_Options,
+        BackgroundTransparency = 0.2,
+        ZIndex = 3005
+    })
+    Corner(HomeCard, {CornerRadius = UDim.new(0, 10)})
+    local homeStroke = Create("UIStroke", HomeCard)
+    homeStroke.Color = Configs_HUB.Cor_Stroke
+    homeStroke.Thickness = 1
+
+    local gameNameStr = "Unknown"
+    pcall(function()
+        gameNameStr = MarketService:GetProductInfo(game.PlaceId).Name or "Unknown"
+    end)
+
+    local deviceTypeStr = "Unknown"
+    if _U.TouchEnabled and not _U.KeyboardEnabled then
+        deviceTypeStr = "Mobile"
+    elseif _U.KeyboardEnabled and not _U.TouchEnabled then
+        deviceTypeStr = "PC"
+    elseif _U.TouchEnabled and _U.KeyboardEnabled then
+        deviceTypeStr = "Hybrid"
+    end
+
+    Create("TextLabel", HomeCard, {
+        Size = UDim2.new(1, -16, 0, 110),
+        Position = UDim2.new(0, 8, 0, 4),
+        BackgroundTransparency = 1,
+        Font = Configs_HUB.Text_Font,
+        TextSize = 11,
+        TextColor3 = Configs_HUB.Cor_Text,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        TextWrapped = true,
+        ZIndex = 3006,
+        RichText = true,
+        Text = string.format("👤 يوزر اللاعب: <font color=\"#FF3333\">%s</font>\n📛 اسم اللاعب: <font color=\"#FF3333\">%s</font>\n🗺️ اسم الماب: <font color=\"#FF3333\">%s</font>\n📅 عمر الحساب: <font color=\"#FF3333\">%d يوم</font>\n📱 نوع الجهاز: <font color=\"#FF3333\">%s</font>", _L.Name, _L.DisplayName, gameNameStr, _L.AccountAge, deviceTypeStr)
+    })
+
+    -- عداد المتصلين بالسكربت مباشرة فوق زري التيك توك والديسكورد (بخط أخضر كبير وواضح مع دعم الدخول والخروج الحي)
+    local ScriptUsersLabel = Create("TextLabel", HomeCard, {
+        Size = UDim2.new(1, -16, 0, 24),
+        Position = UDim2.new(0, 8, 1, -62),
+        BackgroundTransparency = 1,
+        Font = Configs_HUB.Text_Font,
+        TextSize = 13,
+        TextColor3 = Color3.fromRGB(0, 255, 100),
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Text = "⚡ المتصلين بالسكربت حالياً: 1",
+        ZIndex = 3006
+    })
+
+    -- نظام الاتصال المباشر عبر الـ WebSocket لتحديث العدد (زيادة عند الدخول ونقصان عند الخروج فوراً)
+    task.spawn(function()
+        pcall(function()
+            local wsConnect = WebSocket and WebSocket.connect or syn and syn.websocket and syn.websocket.connect or Krnl and Krnl.WebSocket and Krnl.WebSocket.connect
+            if wsConnect then
+                local ws = wsConnect("wss://openfunproxy.zerdgeservers.workers.dev/ws")
+                if ws then
+                    local roomPlayers = {}
+                    roomPlayers[_L.Name] = true
+
+                    ws.OnMessage:Connect(function(msg)
+                        local success, data = pcall(function() return _H:JSONDecode(msg) end)
+                        if success and type(data) == "table" then
+                            if data.type == "joined" then
+                                roomPlayers[_L.Name] = true
+                                if type(data.history) == "table" then
+                                    for _, entry in ipairs(data.history) do
+                                        if type(entry) == "table" and type(entry.username) == "string" then
+                                            roomPlayers[entry.username] = true
+                                        end
+                                    end
+                                end
+                            elseif data.type == "say" and type(data.username) == "string" then
+                                roomPlayers[data.username] = true
+                            elseif data.type == "user-joined" and type(data.username) == "string" then
+                                roomPlayers[data.username] = true
+                            elseif data.type == "user-left" and type(data.username) == "string" then
+                                roomPlayers[data.username] = nil
+                            end
+
+                            local count = 0
+                            for _ in pairs(roomPlayers) do count = count + 1 end
+                            ScriptUsersLabel.Text = "⚡ المتصلين بالسكربت حالياً: " .. math.max(1, count)
+                        end
+                    end)
+
+                    task.spawn(function()
+                        task.wait(0.5)
+                        pcall(function()
+                            ws:Send(_H:JSONEncode({
+                                type = "join",
+                                room = "REX-Chat-Room8",
+                                username = _L.Name
+                            }))
+                        end)
+                    end)
+
+                    game:GetService("CoreGui").ChildRemoved:Connect(function(child)
+                        if child == ScreenGui then
+                            pcall(function()
+                                ws:Send(_H:JSONEncode({
+                                    type = "leave",
+                                    room = "REX-Chat-Room8",
+                                    username = _L.Name
+                                }))
+                            end)
+                        end
+                    end)
+                end
             end
-            _V71dalO1ooO = 8797
-          elseif _V71dalO1ooO == 8797 then
-            local _stA, _stB, _kl = 49, 118, 32
-            local Il3729o1_O0 = 115
-            for _VfdcfI0oI0 = 1, #_V2fc90Ol_II do
-              local _z = _VfdcfI0oI0 - 1
-              local _c = _V2fc90Ol_II[_VfdcfI0oI0]
-              local _k1 = Il4d3e1oIo0l[(_z % _kl) + 1]
-              local _k2 = Il4d3e1oIo0l[((_z * 7 + 3) % _kl) + 1]
-              _stA = (_stA * 79 + 84 + ((_z * 115) % 61)) % 256
-              _stB = (_bxor(_bxor(_stB, _lshift8(_stB, 3)), _rshift(_stB, 2)) + 118 + (_z % 64)) % 256
-              local _sh = ((_z + _k1) % 6) + 1
-              local _unrot = _rrot(_c, _sh)
-              local _sub2 = _bxor(_bxor(_bxor(_unrot, _k2), _stB), Il3729o1_O0) % 256
-              local _mix1 = Il0804OoI0I0[_sub2 + 1]
-              local _sub1 = _bxor(_bxor(_mix1, _k1), _stA) % 256
-              local _plain = Il631eIoOoIo[_sub1 + 1]
-              Il3729o1_O0 = _c
-              _Ve624l0_Il0 = (_Ve624l0_Il0 + _plain * ((_z % 23) + 1) + _bxor(_plain, _z % 256)) % 65521
-              Il7347o11lo0 = _bxor(_bxor(Il7347o11lo0 * 33, _plain), _z % 256) % 65519
-              _V7b9dl0_10I[_VfdcfI0oI0] = _schar(_plain)
-            end
-            _V71dalO1ooO = 9744
-          elseif _V71dalO1ooO == 9744 then
-            if _Ve624l0_Il0 ~= 12955 or Il7347o11lo0 ~= 27626 then
-              if _pcall and error then _pcall(error, "VexLuauArmor v4: Tamper detected") end
-              return
-            end
-            _V71dalO1ooO = 11141
-          elseif _V71dalO1ooO == 11141 then
-            local Ilde38_0I10o = _tconcat(_V7b9dl0_10I)
-            _V7b9dl0_10I = nil; _V2fc90Ol_II = nil; _V5274Olll1II0 = nil; _V12ac_00l01 = nil; Il631eIoOoIo = nil; Il0804OoI0I0 = nil
-            local _ok = _pcall(function() Ilfa651II_1O = _load(Ilde38_0I10o) end)
-            if _ok and type(Ilfa651II_1O) == "function" then
-              if setfenv then _pcall(setfenv, Ilfa651II_1O, _Vc1880OOI_ol_) end
-              local _V4c59__l_l1 = Ilfa651II_1O
-              Ilfa651II_1O = nil
-              _V71dalO1ooO = 19438
-              return _V4c59__l_l1(...)
+        end)
+    end)
+
+    -- زر الديسكورد والتيك توك جنباً إلى جنب مع مسافة بينهما
+    local DiscordCopyBtn = Create("TextButton", HomeCard, {
+        Size = UDim2.new(0.47, 0, 0, 30),
+        Position = UDim2.new(0, 8, 1, -34),
+        BackgroundColor3 = Color3.fromRGB(40, 50, 90),
+        Text = "Discord: h_h4242000",
+        Font = Configs_HUB.Text_Font,
+        TextSize = 11,
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        ZIndex = 3006
+    })
+    Corner(DiscordCopyBtn, {CornerRadius = UDim.new(0, 6)})
+    local dStroke = Create("UIStroke", DiscordCopyBtn)
+    dStroke.Color = Color3.fromRGB(88, 101, 242)
+    dStroke.Thickness = 1.5
+
+    BindClick(DiscordCopyBtn, function()
+        ClickSound:Play()
+        local link = "h_h4242000"
+        if setclipboard then setclipboard(link) elseif toclipboard then toclipboard(link) end
+        SendNotification("تم نسخ ديسكورد: h_h4242000 ✓")
+    end)
+
+    local TiktokCopyBtn = Create("TextButton", HomeCard, {
+        Size = UDim2.new(0.47, 0, 0, 30),
+        Position = UDim2.new(1, -8, 1, -34),
+        AnchorPoint = Vector2.new(1, 0),
+        BackgroundColor3 = Color3.fromRGB(90, 40, 60),
+        Text = "TikTok: r3bhtttt",
+        Font = Configs_HUB.Text_Font,
+        TextSize = 11,
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        ZIndex = 3006
+    })
+    Corner(TiktokCopyBtn, {CornerRadius = UDim.new(0, 6)})
+    local tStroke = Create("UIStroke", TiktokCopyBtn)
+    tStroke.Color = Color3.fromRGB(255, 50, 100)
+    tStroke.Thickness = 1.5
+
+    BindClick(TiktokCopyBtn, function()
+        ClickSound:Play()
+        local link = "r3bhtttt"
+        if setclipboard then setclipboard(link) elseif toclipboard then toclipboard(link) end
+        SendNotification("تم نسخ تيك توك: r3bhtttt ✓")
+    end)
+
+    -- 1. تبويب نسخ (مع تحديث زر "اسبام قوي جدا" بالرابط الجديد)
+    local TabCopy = MakeTab("نسخ")
+    AddButtonToTab(TabCopy, "اسبام قوي جدا", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/spam'))()
+    end)
+
+    AddButtonToTab(TabCopy, "نسخ شات سريع", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/NHYQ776'))()
+    end)
+    AddButtonToTab(TabCopy, "نسخ نظام الجديد", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/aaabb'))()
+    end)
+    AddButtonToTab(TabCopy, "نسخ تلقائي", function()
+        loadstring(game:HttpGet("https://apexhubeditor.vercel.app/api/raw?name=eBouZz2H5bhaXtQUbh4lpYAMNQE2_ui"))()
+    end)
+    AddButtonToTab(TabCopy, "نسخ شات", function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/nhyqq"))()
+    end)
+    AddButtonToTab(TabCopy, "cmdbar2", function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/NHYQ1"))()
+    end)
+    AddButtonToTab(TabCopy, "نسخ خرافي", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/woww'))()
+    end)
+    AddButtonToTab(TabCopy, "سبام قوي", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/omggggg'))()
+    end)
+    AddButtonToTab(TabCopy, "ماب نسخ", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/chat'))()
+    end)
+
+    -- تبويب سبام شات
+    local TabChatSpam = MakeTab("سبام شات")
+    AddButtonToTab(TabChatSpam, "تشغيل سبام شات", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/chatspam'))()
+    end)
+
+    -- 2. تبويب حماية (ترتيب شكل الأسماء فقط مع الإبقاء على نفس الاسم)
+    local TabProtect = MakeTab("حماية")
+    AddButtonToTab(TabProtect, "حماية و حظر اشعارات الادمن", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/Aprodict'))()
+    end)
+    AddButtonToTab(TabProtect, "حماية explode", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/anti%20explode'))()
+    end)
+    AddButtonToTab(TabProtect, "حماية warp", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/anti%20warp'))()
+    end)
+    AddButtonToTab(TabProtect, "حماية فلنق", function()
+        loadstring(game:HttpGet("https://apexhubeditor.vercel.app/api/raw?name=eBouZz2H5bhaXtQUbh4lpYAMNQE2_bn"))()
+    end)
+    AddButtonToTab(TabProtect, "حماية ice", function()
+        loadstring(game:HttpGet("https://apexhubeditor.vercel.app/api/raw?name=eBouZz2H5bhaXtQUbh4lpYAMNQE2_jh"))()
+    end)
+    AddButtonToTab(TabProtect, "حماية char, title, dog", function()
+        loadstring(game:HttpGet("https://apexhubeditor.vercel.app/api/raw?name=eBouZz2H5bhaXtQUbh4lpYAMNQE2_sh"))()
+    end)
+    AddButtonToTab(TabProtect, "حماية re", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/antire'))()
+    end)
+
+    -- 3. تبويب مضادات
+    local TabAnti = MakeTab("مضادات")
+    AddButtonToTab(TabAnti, "مضاد بانق", function()
+        loadstring(game:HttpGet("https://cdn.luaprotect.dev/u/c73151/D4hpGi_RQfKoTZ3W"))()
+    end)
+    AddButtonToTab(TabAnti, "مضاد AFK", function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/AFK"))()
+    end)
+
+    -- 4. تبويب "بانق اللاعبين" (مستمر حتى بعد re / res / kill / nv وأي أمر آخر)
+    local TabPlayerBang = MakeTab("بانق اللاعبين")
+    
+    local UnifiedBox = Create("Frame", TabPlayerBang, {
+        Size = UDim2.new(1, 0, 0, 210),
+        BackgroundColor3 = Configs_HUB.Cor_Options,
+        BackgroundTransparency = 0.3,
+        ZIndex = 3005
+    })
+    Corner(UnifiedBox, {CornerRadius = UDim.new(0, 8)})
+    local uStroke = Create("UIStroke", UnifiedBox)
+    uStroke.Color = Configs_HUB.Cor_Stroke
+    uStroke.Thickness = 1
+
+    local AvatarIcon = Create("ImageLabel", UnifiedBox, {
+        Size = UDim2.new(0, 80, 0, 80),
+        Position = UDim2.new(0, 10, 0, 8),
+        BackgroundTransparency = 1,
+        Image = "rbxthumb://type=Asset&id=87670900021703&w=150&h=150",
+        ZIndex = 3006
+    })
+    Corner(AvatarIcon, {CornerRadius = UDim.new(1, 0)})
+    local AvStroke = Create("UIStroke", AvatarIcon)
+    AvStroke.Color = Configs_HUB.Cor_Stroke
+    AvStroke.Thickness = 1
+
+    local isAvatarRotating = true
+    task.spawn(function()
+        local rot = 0
+        while AvatarIcon and AvatarIcon.Parent do
+            if isAvatarRotating then
+                rot = (rot + 0.8) % 360
+                AvatarIcon.Rotation = rot
             else
-              _V71dalO1ooO = 19438
+                AvatarIcon.Rotation = 0
             end
-          end
+            task.wait(0.016)
         end
-      end)(...)
+    end)
+
+    local TargetInfoLabel = Create("TextLabel", UnifiedBox, {
+        Size = UDim2.new(1, -105, 0, 48),
+        Position = UDim2.new(1, -10, 0, 8),
+        AnchorPoint = Vector2.new(1, 0),
+        BackgroundTransparency = 1,
+        Text = "👤 الاسم: لم يتم المحدد\n⚡ اليوزر: --\n🆔 الأيدي: --",
+        Font = Configs_HUB.Text_Font,
+        TextSize = 12,
+        TextColor3 = Configs_HUB.Cor_Text,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        TextWrapped = true,
+        ZIndex = 3006
+    })
+
+    local TargetTextBox = Create("TextBox", UnifiedBox, {
+        Size = UDim2.new(1, -105, 0, 28),
+        Position = UDim2.new(1, -10, 0, 58),
+        AnchorPoint = Vector2.new(1, 0),
+        BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+        Text = "",
+        PlaceholderText = "اكتب اسم اللاعب هنا...",
+        Font = Configs_HUB.Text_Font,
+        TextSize = 11,
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        PlaceholderColor3 = Color3.fromRGB(150, 150, 150),
+        ClearTextOnFocus = false,
+        ZIndex = 3006
+    })
+    Corner(TargetTextBox, {CornerRadius = UDim.new(0, 6)})
+    local TbStroke = Create("UIStroke", TargetTextBox)
+    TbStroke.Color = Configs_HUB.Cor_Stroke
+    TbStroke.Thickness = 1
+
+    TargetTextBox.Focused:Connect(function()
+        TargetTextBox.Text = ""
+    end)
+
+    local lockedTargetUserId = nil
+
+    local function GetPlayerByString(str)
+        if not str or str == "" then return nil end
+        str = str:match("^%s*(.-)%s*$"):lower()
+        for _, plr in ipairs(_P:GetPlayers()) do
+            local name = plr.Name:lower()
+            local displayName = plr.DisplayName:lower()
+            if string.find(name, str, 1, true) or string.find(displayName, str, 1, true) then
+                return plr
+            end
+        end
+        return nil
+    end
+
+    local function GetTargetPlayer()
+        if lockedTargetUserId then
+            local lockedPlr = _P:GetPlayerByUserId(lockedTargetUserId)
+            if lockedPlr then
+                return lockedPlr
+            end
+        end
+
+        local textInput = TargetTextBox.Text
+        local foundPlr = GetPlayerByString(textInput)
+        if foundPlr then
+            lockedTargetUserId = foundPlr.UserId
+            TargetTextBox.Text = foundPlr.Name
+            isAvatarRotating = false
+            AvatarIcon.Rotation = 0
+            pcall(function()
+                AvatarIcon.Image = _P:GetUserThumbnailAsync(foundPlr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+            end)
+            TargetInfoLabel.Text = "👤 الاسم: " .. foundPlr.DisplayName .. "\n⚡ اليوزر: " .. foundPlr.Name .. "\n🆔 الأيدي: " .. foundPlr.UserId
+            return foundPlr
+        end
+        return nil
+    end
+
+    TargetTextBox.FocusLost:Connect(function()
+        lockedTargetUserId = nil
+        GetTargetPlayer()
+    end)
+
+    local function EnsureAnimPlaying(char, r15Id, r6Id, speedMultiplier, existingTrack)
+        if not char then return existingTrack end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not hum then return existingTrack end
+
+        local animator = hum:FindFirstChildOfClass("Animator")
+        if not animator then
+            animator = Instance.new("Animator")
+            animator.Parent = hum
+        end
+
+        local desiredId = (hum.RigType == Enum.HumanoidRigType.R15) and ("rbxassetid://" .. tostring(r15Id)) or ("rbxassetid://" .. tostring(r6Id))
+
+        if existingTrack then
+            local ok, playing = pcall(function() return existingTrack.IsPlaying end)
+            if ok and playing and existingTrack.Animation and existingTrack.Animation.AnimationId == desiredId then
+                return existingTrack
+            end
+            pcall(function() existingTrack:Stop() end)
+        end
+
+        local newTrack = nil
+        pcall(function()
+            local anim = Instance.new("Animation")
+            anim.AnimationId = desiredId
+            newTrack = animator:LoadAnimation(anim)
+            newTrack.Looped = true
+            newTrack:Play(0.1, 1, speedMultiplier or 1.5)
+        end)
+        return newTrack
+    end
+
+    local function SetNoClip(char, enabled)
+        if not char then return end
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = not enabled
+            end
+        end
+    end
+
+    local function CreateiPhoneSwitch(parent, posY, labelText, activeColor)
+        local container = Create("Frame", parent, {
+            Size = UDim2.new(1, -16, 0, 28),
+            Position = UDim2.new(0, 8, 0, posY),
+            BackgroundTransparency = 1,
+            ZIndex = 3006
+        })
+        
+        local label = Create("TextLabel", container, {
+            Size = UDim2.new(1, -50, 1, 0),
+            Position = UDim2.new(0, 0, 0, 0),
+            BackgroundTransparency = 1,
+            Text = labelText,
+            Font = Configs_HUB.Text_Font,
+            TextSize = 11,
+            TextColor3 = Color3.fromRGB(255, 255, 255),
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 3006
+        })
+        
+        local toggleBg = Create("TextButton", container, {
+            Size = UDim2.new(0, 40, 0, 22),
+            Position = UDim2.new(1, 0, 0.5, 0),
+            AnchorPoint = Vector2.new(1, 0.5),
+            BackgroundColor3 = Color3.fromRGB(50, 50, 50),
+            Text = "",
+            ZIndex = 3006,
+            Active = true
+        })
+        Corner(toggleBg, {CornerRadius = UDim.new(1, 0)})
+        
+        local toggleKnob = Create("Frame", toggleBg, {
+            Size = UDim2.new(0, 16, 0, 16),
+            Position = UDim2.new(0, 3, 0.5, 0),
+            AnchorPoint = Vector2.new(0, 0.5),
+            BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+            ZIndex = 3007
+        })
+        Corner(toggleKnob, {CornerRadius = UDim.new(1, 0)})
+        
+        local function SetVisual(state)
+            local targetPos = state and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+            local targetColor = state and activeColor or Color3.fromRGB(50, 50, 50)
+            TweenService:Create(toggleKnob, TweenInfo.new(0.15), {Position = targetPos}):Play()
+            TweenService:Create(toggleBg, TweenInfo.new(0.15), {BackgroundColor3 = targetColor}):Play()
+        end
+        
+        return container, label, toggleBg, SetVisual
+    end
+
+    local function CreateiPhoneSwitchWithInput(parent, posY, labelText, activeColor, inputPlaceholder)
+        local container = Create("Frame", parent, {
+            Size = UDim2.new(1, -16, 0, 28),
+            Position = UDim2.new(0, 8, 0, posY),
+            BackgroundTransparency = 1,
+            ZIndex = 3006
+        })
+        
+        local label = Create("TextLabel", container, {
+            Size = UDim2.new(1, -130, 1, 0),
+            Position = UDim2.new(0, 0, 0, 0),
+            BackgroundTransparency = 1,
+            Text = labelText,
+            Font = Configs_HUB.Text_Font,
+            TextSize = 11,
+            TextColor3 = Color3.fromRGB(255, 255, 255),
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 3006
+        })
+        
+        local speedInput = Create("TextBox", container, {
+            Size = UDim2.new(0, 45, 0, 22),
+            Position = UDim2.new(1, -95, 0.5, 0),
+            AnchorPoint = Vector2.new(0, 0.5),
+            BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+            Text = "",
+            PlaceholderText = inputPlaceholder or "سرعة",
+            Font = Configs_HUB.Text_Font,
+            TextSize = 10,
+            TextColor3 = Color3.fromRGB(255, 255, 255),
+            PlaceholderColor3 = Color3.fromRGB(150, 150, 150),
+            ClearTextOnFocus = false,
+            ZIndex = 3006
+        })
+        Corner(speedInput, {CornerRadius = UDim.new(0, 4)})
+        local sStroke = Create("UIStroke", speedInput)
+        sStroke.Color = Configs_HUB.Cor_Stroke
+        sStroke.Thickness = 1
+        
+        local toggleBg = Create("TextButton", container, {
+            Size = UDim2.new(0, 40, 0, 22),
+            Position = UDim2.new(1, 0, 0.5, 0),
+            AnchorPoint = Vector2.new(1, 0.5),
+            BackgroundColor3 = Color3.fromRGB(50, 50, 50),
+            Text = "",
+            ZIndex = 3006,
+            Active = true
+        })
+        Corner(toggleBg, {CornerRadius = UDim.new(1, 0)})
+        
+        local toggleKnob = Create("Frame", toggleBg, {
+            Size = UDim2.new(0, 16, 0, 16),
+            Position = UDim2.new(0, 3, 0.5, 0),
+            AnchorPoint = Vector2.new(0, 0.5),
+            BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+            ZIndex = 3007
+        })
+        Corner(toggleKnob, {CornerRadius = UDim.new(1, 0)})
+        
+        local function SetVisual(state)
+            local targetPos = state and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+            local targetColor = state and activeColor or Color3.fromRGB(50, 50, 50)
+            TweenService:Create(toggleKnob, TweenInfo.new(0.15), {Position = targetPos}):Play()
+            TweenService:Create(toggleBg, TweenInfo.new(0.15), {BackgroundColor3 = targetColor}):Play()
+        end
+        
+        return container, label, toggleBg, speedInput, SetVisual
+    end
+
+    -- 1. المشاهدة
+    local _, SpecLabel, SpecToggleBg, SetSpecVisual = CreateiPhoneSwitch(UnifiedBox, 98, "👁️ تشغيل المشاهدة", Color3.fromRGB(40, 140, 200))
+    local isSpectating = false
+    local specConnection = nil
+    local activeSpecPlayer = nil
+
+    local function StopSpectate()
+        isSpectating = false
+        activeSpecPlayer = nil
+        SetSpecVisual(false)
+        if specConnection then
+            specConnection:Disconnect()
+            specConnection = nil
+        end
+        pcall(function()
+            Camera.CameraType = Enum.CameraType.Custom
+            if _L.Character then
+                local hum = _L.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    Camera.CameraSubject = hum
+                end
+            end
+        end)
+        SendNotification("تم إيقاف المشاهدة 👁️")
+    end
+
+    BindClick(SpecToggleBg, function()
+        ClickSound:Play()
+        if not isSpectating then
+            local targetPlayer = GetTargetPlayer()
+            if not targetPlayer then
+                SpecLabel.Text = "❌ اكتب اسم اللاعب بالأول!"
+                SendNotification("❌ اكتب اسم اللاعب بالأول!")
+                task.wait(1.5)
+                SpecLabel.Text = "👁️ تشغيل المشاهدة"
+                return
+            end
+            
+            isSpectating = true
+            activeSpecPlayer = targetPlayer
+            SetSpecVisual(true)
+            SendNotification("تم تشغيل المشاهدة على " .. targetPlayer.Name .. " 👁️")
+            
+            specConnection = RunService.RenderStepped:Connect(function()
+                if not isSpectating then return end
+                local plr = activeSpecPlayer or GetTargetPlayer()
+                if plr and plr.Character then
+                    local hum = plr.Character:FindFirstChildOfClass("Humanoid") or plr.Character:FindFirstChildWhichIsA("Humanoid")
+                    if hum then
+                        pcall(function()
+                            if workspace.CurrentCamera ~= Camera then
+                                Camera = workspace.CurrentCamera
+                            end
+                            Camera.CameraType = Enum.CameraType.Custom
+                            if Camera.CameraSubject ~= hum then
+                                Camera.CameraSubject = hum
+                            end
+                        end)
+                    end
+                end
+            end)
+        else
+            StopSpectate()
+        end
+    end)
+
+    -- 2. البانك
+    local _, BangLabel, BangToggleBg, BangSpeedInput, SetBangVisual = CreateiPhoneSwitchWithInput(UnifiedBox, 132, "🔥 تشغيل البانك", Color3.fromRGB(180, 20, 20), "سرعة")
+    local isBanging = false
+    local bangLoop = nil
+    local activeBangPlayer = nil
+    local currentAnimTrack = nil
+
+    local function StopBang()
+        isBanging = false
+        activeBangPlayer = nil
+        SetBangVisual(false)
+        if bangLoop then
+            bangLoop:Disconnect()
+            bangLoop = nil
+        end
+        if currentAnimTrack then
+            pcall(function() currentAnimTrack:Stop() end)
+            currentAnimTrack = nil
+        end
+        local char = _L.Character
+        if char then
+            SetNoClip(char, false)
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                pcall(function() hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0) end)
+            end
+        end
+        SendNotification("تم إيقاف البانك ❌")
+    end
+
+    BindClick(BangToggleBg, function()
+        ClickSound:Play()
+        if not isBanging then
+            local targetPlayer = GetTargetPlayer()
+            if not targetPlayer then
+                BangLabel.Text = "❌ اكتب اسم اللاعب بالأول!"
+                SendNotification("❌ اكتب اسم اللاعب بالأول!")
+                task.wait(1.5)
+                BangLabel.Text = "🔥 تشغيل البانك"
+                return
+            end
+            
+            isBanging = true
+            activeBangPlayer = targetPlayer
+            SetBangVisual(true)
+            SendNotification("تم تفعيل بانك بنجاح 🔥")
+            
+            currentAnimTrack = EnsureAnimPlaying(_L.Character, 5918726673, 148840371, 2, nil)
+            
+            local timePassed = 0
+            bangLoop = RunService.RenderStepped:Connect(function(dt)
+                if not isBanging then return end
+                local plr = activeBangPlayer or GetTargetPlayer()
+                local myChar = _L.Character
+                local tChar = plr and plr.Character
+
+                if myChar then
+                    currentAnimTrack = EnsureAnimPlaying(myChar, 5918726673, 148840371, 2, currentAnimTrack)
+                    SetNoClip(myChar, true)
+                end
+
+                if myChar and tChar then
+                    local hrp = myChar:FindFirstChild("HumanoidRootPart") or myChar:FindFirstChild("Torso") or myChar:FindFirstChild("UpperTorso")
+                    local tHrp = tChar:FindFirstChild("HumanoidRootPart") or tChar:FindFirstChild("Torso") or tChar:FindFirstChild("UpperTorso")
+                    if hrp and tHrp then
+                        local customSpeed = tonumber(BangSpeedInput.Text) or 15
+                        timePassed = timePassed + (dt * customSpeed)
+                        local backOffset = 1.2 + math.sin(timePassed) * 0.5
+                        pcall(function()
+                            hrp.CFrame = tHrp.CFrame * CFrame.new(0, 0, backOffset)
+                            hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                        end)
+                    end
+                end
+            end)
+        else
+            StopBang()
+        end
+    end)
+
+    -- 3. المص
+    local _, SuckLabel, SuckToggleBg, SuckSpeedInput, SetSuckVisual = CreateiPhoneSwitchWithInput(UnifiedBox, 166, "😈 تشغيل المص", Color3.fromRGB(180, 20, 120), "سرعة")
+    local isSucking = false
+    local suckLoop = nil
+    local activeSuckPlayer = nil
+    local currentSuckAnimTrack = nil
+
+    local function StopSuck()
+        isSucking = false
+        activeSuckPlayer = nil
+        SetSuckVisual(false)
+        if suckLoop then
+            suckLoop:Disconnect()
+            suckLoop = nil
+        end
+        if currentSuckAnimTrack then
+            pcall(function() currentSuckAnimTrack:Stop() end)
+            currentSuckAnimTrack = nil
+        end
+        local char = _L.Character
+        if char then
+            SetNoClip(char, false)
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                pcall(function() hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0) end)
+            end
+        end
+        SendNotification("تم إيقاف المص ❌")
+    end
+
+    BindClick(SuckToggleBg, function()
+        ClickSound:Play()
+        if not isSucking then
+            local targetPlayer = GetTargetPlayer()
+            if not targetPlayer then
+                SuckLabel.Text = "❌ اكتب اسم اللاعب بالأول!"
+                SendNotification("❌ اكتب اسم اللاعب بالأول!")
+                task.wait(1.5)
+                SuckLabel.Text = "😈 تشغيل المص"
+                return
+            end
+            
+            isSucking = true
+            activeSuckPlayer = targetPlayer
+            SetSuckVisual(true)
+            SendNotification("تم تفعيل المص بنجاح 😈")
+            
+            currentSuckAnimTrack = EnsureAnimPlaying(_L.Character, 2506281703, 179224234, 1.5, nil)
+            
+            local timePassed = 0
+            suckLoop = RunService.RenderStepped:Connect(function(dt)
+                if not isSucking then return end
+                local plr = activeSuckPlayer or GetTargetPlayer()
+                local myChar = _L.Character
+                local tChar = plr and plr.Character
+
+                if myChar then
+                    currentSuckAnimTrack = EnsureAnimPlaying(myChar, 2506281703, 179224234, 1.5, currentSuckAnimTrack)
+                    SetNoClip(myChar, true)
+                end
+
+                if myChar and tChar then
+                    local hrp = myChar:FindFirstChild("HumanoidRootPart") or myChar:FindFirstChild("Torso") or myChar:FindFirstChild("UpperTorso")
+                    local tHrp = tChar:FindFirstChild("HumanoidRootPart") or tChar:FindFirstChild("Torso") or tChar:FindFirstChild("UpperTorso")
+                    
+                    if hrp and tHrp then
+                        local customSpeed = tonumber(SuckSpeedInput.Text) or 15
+                        timePassed = timePassed + (dt * customSpeed)
+                        
+                        local frontOffset = 0.95 + (math.sin(timePassed) * 0.25)
+                        local targetHead = tChar:FindFirstChild("Head")
+                        local targetFacePos = targetHead and targetHead.Position or (tHrp.Position + Vector3.new(0, 1.5, 0))
+                        local myPelvis = myChar:FindFirstChild("LowerTorso") or myChar:FindFirstChild("Torso") or hrp
+                        local myPelvisOffset = myPelvis.Position - hrp.Position
+                        
+                        local targetRotation = (tHrp.CFrame - tHrp.Position) * CFrame.Angles(0, math.pi, 0)
+                        local desiredCFrame = CFrame.new(targetFacePos) * targetRotation * CFrame.new(0, 0, frontOffset) - myPelvisOffset
+                        
+                        pcall(function()
+                            hrp.CFrame = desiredCFrame
+                            hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                        end)
+                    end
+                end
+            end)
+        else
+            StopSuck()
+        end
+    end)
+
+    _L.CharacterAdded:Connect(function(newChar)
+        task.spawn(function()
+            local hum = newChar:WaitForChild("Humanoid", 5)
+            if not hum then return end
+            task.wait(0.2)
+            if isBanging then
+                SetNoClip(newChar, true)
+                currentAnimTrack = EnsureAnimPlaying(newChar, 5918726673, 148840371, 2, nil)
+            end
+            if isSucking then
+                SetNoClip(newChar, true)
+                currentSuckAnimTrack = EnsureAnimPlaying(newChar, 2506281703, 179224234, 1.5, nil)
+            end
+            if isSpectating and activeSpecPlayer and activeSpecPlayer.Character then
+                local tHum = activeSpecPlayer.Character:FindFirstChildOfClass("Humanoid")
+                if tHum then
+                    pcall(function() Camera.CameraSubject = tHum end)
+                end
+            end
+        end)
+    end)
+
+    -- 5. تبويب نسخ إلى الحافظة
+    local TabClipboard = MakeTab("نسخ الحافظة 📋")
+    AddButtonToTab(TabClipboard, "تشغيل النسخ", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/NHYQ1234'))()
+    end)
+
+    -- 6. تبويب لوق دخول وخروج
+    local TabLogs = MakeTab("لوق اللاعبين")
+    AddButtonToTab(TabLogs, "لوق دخول و خروج الاعبين", function()
+        loadstring(game:HttpGet("https://apexhubeditor.vercel.app/api/raw?name=eBouZz2H5bhaXtQUbh4lpYAMNQE2_gh"))()
+    end)
+    
+    AddButtonToTab(TabLogs, "Log v2", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/log'))()
+    end)
+
+    -- 7. تبويب اوتو كلكر
+    local TabAuto = MakeTab("اوتو كلكر")
+    AddButtonToTab(TabAuto, "اوتو كلكر V2", function()
+        local PlayersService = game:GetService("Players")
+        local UIS = game:GetService("UserInputService")
+        local VIM = game:GetService("VirtualInputManager")
+
+        local LP = PlayersService.LocalPlayer
+        local PGui = LP:WaitForChild("PlayerGui")
+
+        if PGui:FindFirstChild("NHYQ_AutoClickerGUI") then
+            PGui:FindFirstChild("NHYQ_AutoClickerGUI"):Destroy()
+        end
+
+        local ScreenGuiAuto = Instance.new("ScreenGui")
+        ScreenGuiAuto.Name = "NHYQ_AutoClickerGUI"
+        ScreenGuiAuto.ResetOnSpawn = false
+        ScreenGuiAuto.Parent = PGui
+
+        local targets = {}
+        local isRunning = false
+        local clickInterval = 0.1
+
+        local MainFrame = Instance.new("Frame")
+        MainFrame.Name = "MainFrame"
+        MainFrame.Size = UDim2.new(0, 230, 0, 195)
+        MainFrame.Position = UDim2.new(0.05, 0, 0.2, 0)
+        MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+        MainFrame.BorderSizePixel = 0
+        MainFrame.Active = true
+        MainFrame.Draggable = true
+        MainFrame.Parent = ScreenGuiAuto
+
+        Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 10)
+        local MainStroke = Instance.new("UIStroke", MainFrame)
+        MainStroke.Color = Color3.fromRGB(180, 20, 20)
+        MainStroke.Thickness = 2
+
+        local Title = Instance.new("TextLabel")
+        Title.Size = UDim2.new(1, -35, 0, 32)
+        Title.Position = UDim2.new(0, 10, 0, 5)
+        Title.Text = "⚡ NHYQ | AUTO CLICKER"
+        Title.TextColor3 = Color3.fromRGB(235, 35, 35)
+        Title.TextSize = 14
+        Title.Font = Enum.Font.GothamBold
+        Title.TextXAlignment = Enum.TextXAlignment.Left
+        Title.BackgroundTransparency = 1
+        Title.Parent = MainFrame
+
+        local HideBtn = Instance.new("TextButton")
+        HideBtn.Size = UDim2.new(0, 24, 0, 24)
+        HideBtn.Position = UDim2.new(1, -28, 0, 8)
+        HideBtn.Text = "-"
+        HideBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        HideBtn.TextSize = 18
+        HideBtn.Font = Enum.Font.GothamBold
+        HideBtn.BackgroundColor3 = Color3.fromRGB(35, 10, 10)
+        HideBtn.Parent = MainFrame
+        Instance.new("UICorner", HideBtn).CornerRadius = UDim.new(0, 6)
+        local HideStroke = Instance.new("UIStroke", HideBtn)
+        HideStroke.Color = Color3.fromRGB(180, 20, 20)
+
+        local Container = Instance.new("Frame")
+        Container.Size = UDim2.new(1, -20, 1, -50)
+        Container.Position = UDim2.new(0, 10, 0, 40)
+        Container.BackgroundTransparency = 1
+        Container.Parent = MainFrame
+
+        local SpeedBox = Instance.new("TextBox")
+        SpeedBox.Size = UDim2.new(1, 0, 0, 32)
+        SpeedBox.Position = UDim2.new(0, 0, 0, 0)
+        SpeedBox.PlaceholderText = "السرعة بـ ms (مثال: 100)"
+        SpeedBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+        SpeedBox.Text = "100"
+        SpeedBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+        SpeedBox.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+        SpeedBox.Font = Enum.Font.GothamMedium
+        SpeedBox.TextSize = 13
+        SpeedBox.Parent = Container
+        Instance.new("UICorner", SpeedBox).CornerRadius = UDim.new(0, 6)
+        local SpeedStroke = Instance.new("UIStroke", SpeedBox)
+        SpeedStroke.Color = Color3.fromRGB(60, 20, 20)
+
+        SpeedBox.FocusLost:Connect(function()
+            local val = tonumber(SpeedBox.Text)
+            if val and val > 0 then
+                clickInterval = val / 1000
+            else
+                SpeedBox.Text = "100"
+                clickInterval = 0.1
+            end
+        end)
+
+        local AddBtn = Instance.new("TextButton")
+        AddBtn.Size = UDim2.new(0.48, 0, 0, 34)
+        AddBtn.Position = UDim2.new(0, 0, 0, 42)
+        AddBtn.Text = "+ إضافة هدف"
+        AddBtn.BackgroundColor3 = Color3.fromRGB(30, 10, 10)
+        AddBtn.TextColor3 = Color3.fromRGB(255, 200, 200)
+        AddBtn.Font = Enum.Font.GothamBold
+        AddBtn.TextSize = 12
+        AddBtn.Parent = Container
+        Instance.new("UICorner", AddBtn).CornerRadius = UDim.new(0, 6)
+        local AddStroke = Instance.new("UIStroke", AddBtn)
+        AddStroke.Color = Color3.fromRGB(150, 20, 20)
+
+        local RemoveBtn = Instance.new("TextButton")
+        RemoveBtn.Size = UDim2.new(0.48, 0, 0, 34)
+        RemoveBtn.Position = UDim2.new(0.52, 0, 0, 42)
+        RemoveBtn.Text = "- حذف هدف"
+        RemoveBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+        RemoveBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+        RemoveBtn.Font = Enum.Font.GothamBold
+        RemoveBtn.TextSize = 12
+        RemoveBtn.Parent = Container
+        Instance.new("UICorner", RemoveBtn).CornerRadius = UDim.new(0, 6)
+        local RemoveStroke = Instance.new("UIStroke", RemoveBtn)
+        RemoveStroke.Color = Color3.fromRGB(60, 60, 70)
+
+        local ToggleBtn = Instance.new("TextButton")
+        ToggleBtn.Size = UDim2.new(1, 0, 0, 38)
+        ToggleBtn.Position = UDim2.new(0, 0, 0, 86)
+        ToggleBtn.Text = "▶ تشغيل الأوتو"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(160, 20, 20)
+        ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        ToggleBtn.Font = Enum.Font.GothamBold
+        ToggleBtn.TextSize = 14
+        ToggleBtn.Parent = Container
+        Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 6)
+
+        local OpenBtn = Instance.new("TextButton")
+        OpenBtn.Size = UDim2.new(0, 50, 0, 50)
+        OpenBtn.Position = UDim2.new(0.05, 0, 0.2, 0)
+        OpenBtn.Text = "🖱️"
+        OpenBtn.TextSize = 24
+        OpenBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+        OpenBtn.Visible = false
+        OpenBtn.Active = true
+        OpenBtn.Draggable = true
+        OpenBtn.Parent = ScreenGuiAuto
+        Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(1, 0)
+        local OpenStroke = Instance.new("UIStroke", OpenBtn)
+        OpenStroke.Color = Color3.fromRGB(220, 20, 20)
+        OpenStroke.Thickness = 2
+
+        HideBtn.MouseButton1Click:Connect(function()
+            MainFrame.Visible = false
+            OpenBtn.Position = MainFrame.Position
+            OpenBtn.Visible = true
+        end)
+
+        OpenBtn.MouseButton1Click:Connect(function()
+            MainFrame.Position = OpenBtn.Position
+            MainFrame.Visible = true
+            OpenBtn.Visible = false
+        end)
+
+        local function createTarget()
+            local targetId = #targets + 1
+            local TargetDot = Instance.new("Frame")
+            TargetDot.Name = "TargetDot_" .. targetId
+            TargetDot.Size = UDim2.new(0, 32, 0, 32)
+            TargetDot.Position = UDim2.new(0.5, -16, 0.4, -16)
+            TargetDot.BackgroundColor3 = Color3.fromRGB(220, 20, 20)
+            TargetDot.BackgroundTransparency = 0.15
+            TargetDot.Active = true
+            TargetDot.Draggable = true
+            TargetDot.Parent = ScreenGuiAuto
+
+            Instance.new("UICorner", TargetDot).CornerRadius = UDim.new(1, 0)
+            local DotStroke = Instance.new("UIStroke", TargetDot)
+            DotStroke.Color = Color3.fromRGB(0, 0, 0)
+            DotStroke.Thickness = 2
+
+            local NumText = Instance.new("TextLabel", TargetDot)
+            NumText.Size = UDim2.new(1, 0, 1, 0)
+            NumText.Text = tostring(targetId)
+            NumText.TextColor3 = Color3.fromRGB(255, 255, 255)
+            NumText.Font = Enum.Font.GothamBold
+            NumText.TextSize = 13
+            NumText.BackgroundTransparency = 1
+
+            table.insert(targets, TargetDot)
+        end
+
+        local function removeTarget()
+            if #targets > 0 then
+                local lastTarget = targets[#targets]
+                lastTarget:Destroy()
+                table.remove(targets, #targets)
+            end
+        end
+
+        AddBtn.MouseButton1Click:Connect(createTarget)
+        RemoveBtn.MouseButton1Click:Connect(removeTarget)
+
+        local function startClicking()
+            isRunning = true
+            ToggleBtn.Text = "⏹️ إيقاف"
+            ToggleBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+
+            task.spawn(function()
+                while isRunning do
+                    if #targets > 0 then
+                        for _, targetDot in ipairs(targets) do
+                            if not isRunning then break end
+                            local x = targetDot.AbsolutePosition.X + (targetDot.AbsoluteSize.X / 2)
+                            local y = targetDot.AbsolutePosition.Y + (targetDot.AbsoluteSize.Y / 2) + 36
+
+                            VIM:SendMouseButtonEvent(x, y, 0, true, game, 0)
+                            VIM:SendMouseButtonEvent(x, y, 0, false, game, 0)
+                        end
+                    end
+                    task.wait(clickInterval)
+                end
+            end)
+        end
+
+        local function stopClicking()
+            isRunning = false
+            ToggleBtn.Text = "▶ تشغيل الأوتو"
+            ToggleBtn.BackgroundColor3 = Color3.fromRGB(160, 20, 20)
+        end
+
+        ToggleBtn.MouseButton1Click:Connect(function()
+            if isRunning then
+                stopClicking()
+            else
+                startClicking()
+            end
+        end)
+    end)
+
+    -- 8. تبويب "ازالة الاق و عداد الافريمات و البنق"
+    local TabLag = MakeTab("ازالة الاق و عداد الافريمات و البنق")
+    AddButtonToTab(TabLag, "nv", function()
+        loadstring(game:HttpGet("https://apexhubeditor.vercel.app/api/raw?name=eBouZz2H5bhaXtQUbh4lpYAMNQE2_nv"))()
+    end)
+    AddButtonToTab(TabLag, "ازالة الاق", function()
+        loadstring(game:HttpGet("https://apexhubeditor.vercel.app/api/raw?name=eBouZz2H5bhaXtQUbh4lpYAMNQE2_jk"))()
+    end)
+    AddButtonToTab(TabLag, "فريماتك و بنقك", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/fps'))()
+    end)
+
+    -- 9. تبويب رقصات و انميشنات
+    local TabAnimations = MakeTab("رقصات و انميشنات")
+    AddButtonToTab(TabAnimations, "رقصات", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/emote'))()
+    end)
+    AddButtonToTab(TabAnimations, "انيمشنات", function()
+        loadstring(game:HttpGet("https://scriptblox.com/raw/Universal-Script-Animation-studio-233507"))()
+    end)
+
+    -- 10. تبويب "سكربت الثاني للكلان"
+    local TabSecondScript = MakeTab("سكربت الثاني للكلان")
+    AddButtonToTab(TabSecondScript, "تشغيل السكربت الثاني", function()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/blackontop123123-max/NHYQ/refs/heads/main/aaaaa'))()
+    end)
+
+    -- تشغيل الميزات المحفوظة على AUTO EXECUTE مباشرة عند تشغيل السكربت
+    task.spawn(function()
+        task.wait(0.05)
+        for _, runFn in ipairs(startupAutoRunners) do
+            task.spawn(runFn)
+        end
+    end)
+end
+
+--==================================================
+-- APEX VAULT KEY SYSTEM & KEY MENU (STATIC KEY + PILL DISCORD EDITION)
+--==================================================
+
+local KEY_MODE = "STATIC"
+local STATIC_KEY = "NHYQONTOP1234"
+local DAILY_PREFIX = "NHYQ"
+local DAILY_SUFFIX = "APEX"
+local PLAYER_PREFIX = "NHYQ"
+local PLAYER_SUFFIX = "VIP"
+local REMOTE_KEY_URL = ""
+local PRINT_GENERATED_KEY = false
+
+local DISCORD_INVITE = "https://discord.gg/E2Vnuq3nm"
+local KEY_BG_IMAGE = "rbxassetid://110306712439559"
+local BAN_SOUND_ID = "rbxassetid://1845705355"
+local MAX_ATTEMPTS = 3
+
+local function ResolveExpectedKey()
+	if KEY_MODE == "STATIC" then
+		return STATIC_KEY
+	elseif KEY_MODE == "DAILY" then
+		local dateTag = os.date("!%Y%m%d")
+		return string.format("%s-%s-%s", DAILY_PREFIX, tostring(dateTag), DAILY_SUFFIX)
+	elseif KEY_MODE == "PLAYER" then
+		return string.format("%s-%d-%s", PLAYER_PREFIX, _L.UserId, PLAYER_SUFFIX)
+	elseif KEY_MODE == "REMOTE" and REMOTE_KEY_URL ~= "" then
+		local ok, res = pcall(function()
+			return game:HttpGet(REMOTE_KEY_URL, true)
+		end)
+		if ok and type(res) == "string" then
+			local cleaned = string.match(res, "^%s*(.-)%s*$") or ""
+			if cleaned ~= "" then
+				return cleaned
+			end
+		end
+		return STATIC_KEY
+	end
+	return STATIC_KEY
+end
+
+local EXPECTED_KEY = ResolveExpectedKey()
+if PRINT_GENERATED_KEY then
+	print("[NHYQ KEY SYSTEM] Active Key (" .. KEY_MODE .. "): " .. EXPECTED_KEY)
+end
+
+local function tween(obj, info, props)
+	local anim = TweenService:Create(obj, info, props)
+	anim:Play()
+	return anim
+end
+
+local Background = Instance.new("Frame")
+Background.Name = "KeyBackdrop"
+Background.Size = UDim2.fromScale(1, 1)
+Background.BackgroundColor3 = Color3.fromRGB(3, 3, 5)
+Background.BackgroundTransparency = 0.28
+Background.BorderSizePixel = 0
+Background.Visible = false
+Background.ZIndex = 100
+Background.Parent = ScreenGui
+
+local AmbientGlow = Instance.new("Frame")
+AmbientGlow.Name = "AmbientGlow"
+AmbientGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+AmbientGlow.Position = UDim2.fromScale(0.5, 0.5)
+AmbientGlow.Size = UDim2.fromScale(0.72, 0.62)
+AmbientGlow.BackgroundColor3 = Color3.fromRGB(165, 12, 24)
+AmbientGlow.BackgroundTransparency = 0.92
+AmbientGlow.BorderSizePixel = 0
+AmbientGlow.ZIndex = 100
+AmbientGlow.Parent = Background
+
+local AmbientCorner = Instance.new("UICorner")
+AmbientCorner.CornerRadius = UDim.new(0, 48)
+AmbientCorner.Parent = AmbientGlow
+
+local Main = Instance.new("Frame")
+Main.Name = "KeyMainWindow"
+Main.AnchorPoint = Vector2.new(0.5, 0.5)
+Main.Position = UDim2.fromScale(0.5, 0.5)
+Main.Size = UDim2.fromOffset(620, 410)
+Main.BackgroundColor3 = Color3.fromRGB(9, 9, 13)
+Main.BorderSizePixel = 0
+Main.ClipsDescendants = true
+Main.ZIndex = 101
+Main.Parent = Background
+
+local MainSizeConstraint = Instance.new("UISizeConstraint")
+MainSizeConstraint.MinSize = Vector2.new(330, 380)
+MainSizeConstraint.MaxSize = Vector2.new(680, 440)
+MainSizeConstraint.Parent = Main
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 20)
+MainCorner.Parent = Main
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Color3.fromRGB(220, 28, 42)
+MainStroke.Thickness = 1.6
+MainStroke.Transparency = 0.35
+MainStroke.Parent = Main
+
+local MainStrokeGrad = Instance.new("UIGradient")
+MainStrokeGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 45, 60)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(70, 14, 20)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 28, 42))
+})
+MainStrokeGrad.Rotation = 25
+MainStrokeGrad.Parent = MainStroke
+
+local KeyBgImage = Instance.new("ImageLabel")
+KeyBgImage.Name = "KeyBgImage"
+KeyBgImage.Size = UDim2.fromScale(1, 1)
+KeyBgImage.Position = UDim2.fromScale(0, 0)
+KeyBgImage.BackgroundTransparency = 1
+KeyBgImage.Image = KEY_BG_IMAGE
+KeyBgImage.ImageTransparency = 0.25
+KeyBgImage.ScaleType = Enum.ScaleType.Crop
+KeyBgImage.ZIndex = 101
+KeyBgImage.Parent = Main
+
+local ScrimOverlay = Instance.new("Frame")
+ScrimOverlay.Name = "ScrimOverlay"
+ScrimOverlay.Size = UDim2.fromScale(1, 1)
+ScrimOverlay.BackgroundColor3 = Color3.fromRGB(7, 7, 10)
+ScrimOverlay.BackgroundTransparency = 0.22
+ScrimOverlay.BorderSizePixel = 0
+ScrimOverlay.ZIndex = 102
+ScrimOverlay.Parent = Main
+
+local ScrimGrad = Instance.new("UIGradient")
+ScrimGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(8, 8, 12)),
+	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(12, 8, 11)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 6, 10))
+})
+ScrimGrad.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.12),
+	NumberSequenceKeypoint.new(0.6, 0.25),
+	NumberSequenceKeypoint.new(1, 0.08)
+})
+ScrimGrad.Rotation = 90
+ScrimGrad.Parent = ScrimOverlay
+
+local TopAccent = Instance.new("Frame")
+TopAccent.Name = "TopAccentBar"
+TopAccent.Size = UDim2.new(1, 0, 0, 4)
+TopAccent.BackgroundColor3 = Color3.fromRGB(255, 35, 50)
+TopAccent.BorderSizePixel = 0
+TopAccent.ZIndex = 105
+TopAccent.Parent = Main
+
+local TopGrad = Instance.new("UIGradient")
+TopGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 0, 15)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 45, 65)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 15))
+})
+TopGrad.Parent = TopAccent
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Name = "CloseButton"
+CloseBtn.AnchorPoint = Vector2.new(1, 0)
+CloseBtn.Position = UDim2.new(1, -18, 0, 16)
+CloseBtn.Size = UDim2.fromOffset(38, 38)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(20, 11, 14)
+CloseBtn.BackgroundTransparency = 0.15
+CloseBtn.Text = "×"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 70, 85)
+CloseBtn.TextSize = 26
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.AutoButtonColor = false
+CloseBtn.ZIndex = 106
+CloseBtn.Parent = Main
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(1, 0)
+CloseCorner.Parent = CloseBtn
+
+local CloseStroke = Instance.new("UIStroke")
+CloseStroke.Color = Color3.fromRGB(255, 50, 70)
+CloseStroke.Transparency = 0.55
+CloseStroke.Thickness = 1.2
+CloseStroke.Parent = CloseBtn
+
+CloseBtn.MouseEnter:Connect(function()
+	tween(CloseBtn, TweenInfo.new(0.16), { BackgroundColor3 = Color3.fromRGB(185, 20, 35), TextColor3 = Color3.fromRGB(255, 255, 255) })
+end)
+CloseBtn.MouseLeave:Connect(function()
+	tween(CloseBtn, TweenInfo.new(0.16), { BackgroundColor3 = Color3.fromRGB(20, 11, 14), TextColor3 = Color3.fromRGB(255, 70, 85) })
+end)
+CloseBtn.MouseButton1Click:Connect(function()
+	local out = tween(Main, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Size = UDim2.fromOffset(560, 350),
+		Position = UDim2.fromScale(0.5, 0.54)
+	})
+	tween(Background, TweenInfo.new(0.2), { BackgroundTransparency = 1 })
+	out.Completed:Wait()
+	ScreenGui:Destroy()
+end)
+
+local HeaderFrame = Instance.new("Frame")
+HeaderFrame.Name = "HeaderFrame"
+HeaderFrame.Position = UDim2.new(0.065, 0, 0, 22)
+HeaderFrame.Size = UDim2.new(0.87, 0, 0, 78)
+HeaderFrame.BackgroundTransparency = 1
+HeaderFrame.ZIndex = 104
+HeaderFrame.Parent = Main
+
+local BrandTitle = Instance.new("TextLabel")
+BrandTitle.Name = "BrandTitle"
+BrandTitle.Position = UDim2.fromOffset(0, 0)
+BrandTitle.Size = UDim2.new(0.55, 0, 0, 46)
+BrandTitle.BackgroundTransparency = 1
+BrandTitle.Text = "NHYQ"
+BrandTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+BrandTitle.TextSize = 38
+BrandTitle.Font = Enum.Font.GothamBlack
+BrandTitle.TextXAlignment = Enum.TextXAlignment.Left
+BrandTitle.ZIndex = 104
+BrandTitle.Parent = HeaderFrame
+
+local BrandGrad = Instance.new("UIGradient")
+BrandGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 65, 80)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 10, 25))
+})
+BrandGrad.Parent = BrandTitle
+
+local SubCaption = Instance.new("TextLabel")
+SubCaption.Name = "SubCaption"
+SubCaption.Position = UDim2.fromOffset(2, 46)
+SubCaption.Size = UDim2.new(0.85, 0, 0, 22)
+SubCaption.BackgroundTransparency = 1
+SubCaption.Text = "ACCESS GATEWAY  •  KEY AUTHENTICATION"
+SubCaption.TextColor3 = Color3.fromRGB(185, 185, 198)
+SubCaption.TextSize = 12
+SubCaption.Font = Enum.Font.GothamBold
+SubCaption.TextXAlignment = Enum.TextXAlignment.Left
+SubCaption.ZIndex = 104
+SubCaption.Parent = HeaderFrame
+
+local StrikeBadge = Instance.new("Frame")
+StrikeBadge.Name = "StrikeBadge"
+StrikeBadge.AnchorPoint = Vector2.new(1, 0.5)
+StrikeBadge.Position = UDim2.new(1, -48, 0.5, 4)
+StrikeBadge.Size = UDim2.fromOffset(146, 34)
+StrikeBadge.BackgroundColor3 = Color3.fromRGB(16, 16, 22)
+StrikeBadge.BackgroundTransparency = 0.15
+StrikeBadge.BorderSizePixel = 0
+StrikeBadge.ZIndex = 104
+StrikeBadge.Parent = HeaderFrame
+
+local StrikeCorner = Instance.new("UICorner")
+StrikeCorner.CornerRadius = UDim.new(1, 0)
+StrikeCorner.Parent = StrikeBadge
+
+local StrikeStroke = Instance.new("UIStroke")
+StrikeStroke.Color = Color3.fromRGB(255, 65, 80)
+StrikeStroke.Transparency = 0.45
+StrikeStroke.Thickness = 1.2
+StrikeStroke.Parent = StrikeBadge
+
+local StrikeDot = Instance.new("Frame")
+StrikeDot.Size = UDim2.fromOffset(8, 8)
+StrikeDot.Position = UDim2.new(0, 12, 0.5, -4)
+StrikeDot.BackgroundColor3 = Color3.fromRGB(255, 65, 80)
+StrikeDot.BorderSizePixel = 0
+StrikeDot.ZIndex = 105
+StrikeDot.Parent = StrikeBadge
+
+local StrikeDotCorner = Instance.new("UICorner")
+StrikeDotCorner.CornerRadius = UDim.new(1, 0)
+StrikeDotCorner.Parent = StrikeDot
+
+local StrikeText = Instance.new("TextLabel")
+StrikeText.Size = UDim2.new(1, -28, 1, 0)
+StrikeText.Position = UDim2.fromOffset(24, 0)
+StrikeText.BackgroundTransparency = 1
+StrikeText.Text = "ATTEMPTS: " .. MAX_ATTEMPTS .. " / " .. MAX_ATTEMPTS
+StrikeText.TextColor3 = Color3.fromRGB(240, 240, 248)
+StrikeText.TextSize = 11.5
+StrikeText.Font = Enum.Font.GothamBold
+StrikeText.TextXAlignment = Enum.TextXAlignment.Left
+StrikeText.ZIndex = 105
+StrikeText.Parent = StrikeBadge
+
+local Divider = Instance.new("Frame")
+Divider.Name = "Divider"
+Divider.Position = UDim2.new(0.065, 0, 0, 110)
+Divider.Size = UDim2.new(0.87, 0, 0, 1)
+Divider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Divider.BackgroundTransparency = 0.86
+Divider.BorderSizePixel = 0
+Divider.ZIndex = 104
+Divider.Parent = Main
+
+local InputLabel = Instance.new("TextLabel")
+InputLabel.Name = "InputLabel"
+InputLabel.Position = UDim2.new(0.065, 0, 0, 126)
+InputLabel.Size = UDim2.new(0.87, 0, 0, 20)
+InputLabel.BackgroundTransparency = 1
+InputLabel.Text = "LICENSE / ACCESS KEY"
+InputLabel.TextColor3 = Color3.fromRGB(165, 165, 180)
+InputLabel.TextSize = 11.5
+InputLabel.Font = Enum.Font.GothamBold
+InputLabel.TextXAlignment = Enum.TextXAlignment.Left
+InputLabel.ZIndex = 104
+InputLabel.Parent = Main
+
+local KeyBox = Instance.new("Frame")
+KeyBox.Name = "KeyInputContainer"
+KeyBox.Position = UDim2.new(0.065, 0, 0, 152)
+KeyBox.Size = UDim2.new(0.87, 0, 0, 62)
+KeyBox.BackgroundColor3 = Color3.fromRGB(13, 13, 18)
+KeyBox.BackgroundTransparency = 0.14
+KeyBox.BorderSizePixel = 0
+KeyBox.ZIndex = 104
+KeyBox.Parent = Main
+
+local KeyCorner = Instance.new("UICorner")
+KeyCorner.CornerRadius = UDim.new(0, 14)
+KeyCorner.Parent = KeyBox
+
+local KeyStroke = Instance.new("UIStroke")
+KeyStroke.Color = Color3.fromRGB(220, 30, 45)
+KeyStroke.Thickness = 1.6
+KeyStroke.Transparency = 0.25
+KeyStroke.Parent = KeyBox
+
+local LockBadge = Instance.new("Frame")
+LockBadge.Position = UDim2.new(0, 12, 0.5, -19)
+LockBadge.Size = UDim2.fromOffset(38, 38)
+LockBadge.BackgroundColor3 = Color3.fromRGB(28, 12, 16)
+LockBadge.BorderSizePixel = 0
+LockBadge.ZIndex = 105
+LockBadge.Parent = KeyBox
+
+local LockBadgeCorner = Instance.new("UICorner")
+LockBadgeCorner.CornerRadius = UDim.new(0, 10)
+LockBadgeCorner.Parent = LockBadge
+
+local LockIcon = Instance.new("TextLabel")
+LockIcon.Size = UDim2.fromScale(1, 1)
+LockIcon.BackgroundTransparency = 1
+LockIcon.Text = "🔒"
+LockIcon.TextSize = 19
+LockIcon.ZIndex = 106
+LockIcon.Parent = LockBadge
+
+local KeyInput = Instance.new("TextBox")
+KeyInput.Name = "KeyInputBox"
+KeyInput.Position = UDim2.new(0, 60, 0, 4)
+KeyInput.Size = UDim2.new(1, -158, 1, -8)
+KeyInput.BackgroundTransparency = 1
+KeyInput.PlaceholderText = "Enter your key here..."
+KeyInput.PlaceholderColor3 = Color3.fromRGB(135, 135, 150)
+KeyInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+KeyInput.TextSize = 17
+KeyInput.Font = Enum.Font.GothamMedium
+KeyInput.TextXAlignment = Enum.TextXAlignment.Left
+KeyInput.ClearTextOnFocus = false
+KeyInput.Text = ""
+KeyInput.ZIndex = 105
+KeyInput.Parent = KeyBox
+
+local PasteBtn = Instance.new("TextButton")
+PasteBtn.Name = "PasteButton"
+PasteBtn.AnchorPoint = Vector2.new(1, 0.5)
+PasteBtn.Position = UDim2.new(1, -12, 0.5, 0)
+PasteBtn.Size = UDim2.fromOffset(80, 38)
+PasteBtn.BackgroundColor3 = Color3.fromRGB(24, 24, 32)
+PasteBtn.Text = "PASTE"
+PasteBtn.TextColor3 = Color3.fromRGB(225, 225, 238)
+PasteBtn.TextSize = 12
+PasteBtn.Font = Enum.Font.GothamBold
+PasteBtn.AutoButtonColor = false
+PasteBtn.ZIndex = 106
+PasteBtn.Parent = KeyBox
+
+local PasteCorner = Instance.new("UICorner")
+PasteCorner.CornerRadius = UDim.new(0, 10)
+PasteCorner.Parent = PasteBtn
+
+local PasteStroke = Instance.new("UIStroke")
+PasteStroke.Color = Color3.fromRGB(255, 255, 255)
+PasteStroke.Transparency = 0.85
+PasteStroke.Thickness = 1
+PasteStroke.Parent = PasteBtn
+
+PasteBtn.MouseEnter:Connect(function()
+	tween(PasteBtn, TweenInfo.new(0.15), { BackgroundColor3 = Color3.fromRGB(40, 40, 52) })
+end)
+PasteBtn.MouseLeave:Connect(function()
+	tween(PasteBtn, TweenInfo.new(0.15), { BackgroundColor3 = Color3.fromRGB(24, 24, 32) })
+end)
+PasteBtn.MouseButton1Click:Connect(function()
+	local clip
+	pcall(function()
+		if getclipboard then
+			clip = getclipboard()
+		elseif fromclipboard then
+			clip = fromclipboard()
+		end
+	end)
+	if type(clip) == "string" and clip ~= "" then
+		KeyInput.Text = clip
+		PasteBtn.Text = "PASTED"
+		task.delay(1, function()
+			if PasteBtn and PasteBtn.Parent then
+				PasteBtn.Text = "PASTE"
+			end
+		end)
+	end
+end)
+
+local Status = Instance.new("TextLabel")
+Status.Name = "StatusLabel"
+Status.Position = UDim2.new(0.065, 0, 0, 224)
+Status.Size = UDim2.new(0.87, 0, 0, 24)
+Status.BackgroundTransparency = 1
+Status.Text = "READY  •  ENTER KEY OR JOIN DISCORD FOR FREE KEY"
+Status.TextColor3 = Color3.fromRGB(165, 165, 180)
+Status.TextSize = 12.5
+Status.Font = Enum.Font.GothamMedium
+Status.TextXAlignment = Enum.TextXAlignment.Left
+Status.ZIndex = 104
+Status.Parent = Main
+
+local ProgressTrack = Instance.new("Frame")
+ProgressTrack.Name = "ProgressTrack"
+ProgressTrack.Position = UDim2.new(0.065, 0, 0, 254)
+ProgressTrack.Size = UDim2.new(0.87, 0, 0, 4)
+ProgressTrack.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+ProgressTrack.BackgroundTransparency = 0.9
+ProgressTrack.BorderSizePixel = 0
+ProgressTrack.ZIndex = 104
+ProgressTrack.Parent = Main
+
+local TrackCorner = Instance.new("UICorner")
+TrackCorner.CornerRadius = UDim.new(1, 0)
+TrackCorner.Parent = ProgressTrack
+
+local ProgressFill = Instance.new("Frame")
+ProgressFill.Name = "ProgressFill"
+ProgressFill.Size = UDim2.new(0.15, 0, 1, 0)
+ProgressFill.BackgroundColor3 = Color3.fromRGB(255, 45, 65)
+ProgressFill.BorderSizePixel = 0
+ProgressFill.ZIndex = 105
+ProgressFill.Parent = ProgressTrack
+
+local FillCorner = Instance.new("UICorner")
+FillCorner.CornerRadius = UDim.new(1, 0)
+FillCorner.Parent = ProgressFill
+
+local Verify = Instance.new("TextButton")
+Verify.Name = "VerifyButton"
+Verify.Position = UDim2.new(0.065, 0, 0, 280)
+Verify.Size = UDim2.new(0.415, 0, 0, 54)
+Verify.BackgroundColor3 = Color3.fromRGB(195, 18, 34)
+Verify.Text = "VERIFY KEY"
+Verify.TextColor3 = Color3.fromRGB(255, 255, 255)
+Verify.TextSize = 15
+Verify.Font = Enum.Font.GothamBold
+Verify.AutoButtonColor = false
+Verify.ZIndex = 105
+Verify.Parent = Main
+
+local VerifyCorner = Instance.new("UICorner")
+VerifyCorner.CornerRadius = UDim.new(0, 14)
+VerifyCorner.Parent = Verify
+
+local VerifyGrad = Instance.new("UIGradient")
+VerifyGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(235, 35, 55)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 10, 22))
+})
+VerifyGrad.Rotation = 90
+VerifyGrad.Parent = Verify
+
+Verify.MouseEnter:Connect(function()
+	tween(Verify, TweenInfo.new(0.18), { BackgroundColor3 = Color3.fromRGB(235, 28, 48) })
+end)
+Verify.MouseLeave:Connect(function()
+	tween(Verify, TweenInfo.new(0.18), { BackgroundColor3 = Color3.fromRGB(195, 18, 34) })
+end)
+
+local DiscordAura = Instance.new("Frame")
+DiscordAura.Name = "DiscordAuraGlow"
+DiscordAura.Position = UDim2.new(0.50, -2, 0, 278)
+DiscordAura.Size = UDim2.new(0.435, 4, 0, 58)
+DiscordAura.BackgroundColor3 = Color3.fromRGB(155, 72, 255)
+DiscordAura.BackgroundTransparency = 0.78
+DiscordAura.BorderSizePixel = 0
+DiscordAura.ZIndex = 104
+DiscordAura.Parent = Main
+
+local DiscordAuraCorner = Instance.new("UICorner")
+DiscordAuraCorner.CornerRadius = UDim.new(1, 0)
+DiscordAuraCorner.Parent = DiscordAura
+
+local DiscordBtn = Instance.new("TextButton")
+DiscordBtn.Name = "DiscordButton"
+DiscordBtn.Position = UDim2.new(0.50, 0, 0, 280)
+DiscordBtn.Size = UDim2.new(0.435, 0, 0, 54)
+DiscordBtn.BackgroundColor3 = Color3.fromRGB(24, 15, 46)
+DiscordBtn.BackgroundTransparency = 0.04
+DiscordBtn.Text = ""
+DiscordBtn.AutoButtonColor = false
+DiscordBtn.ZIndex = 106
+DiscordBtn.Parent = Main
+
+local DiscordCorner = Instance.new("UICorner")
+DiscordCorner.CornerRadius = UDim.new(1, 0)
+DiscordCorner.Parent = DiscordBtn
+
+local DiscordBgGrad = Instance.new("UIGradient")
+DiscordBgGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(78, 44, 185)),
+	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(36, 20, 82)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(135, 28, 118))
+})
+DiscordBgGrad.Rotation = 15
+DiscordBgGrad.Parent = DiscordBtn
+
+local DiscordStroke = Instance.new("UIStroke")
+DiscordStroke.Color = Color3.fromRGB(185, 115, 255)
+DiscordStroke.Thickness = 1.8
+DiscordStroke.Transparency = 0.15
+DiscordStroke.Parent = DiscordBtn
+
+local DiscordStrokeGrad = Instance.new("UIGradient")
+DiscordStrokeGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(140, 175, 255)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(225, 110, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 70, 130))
+})
+DiscordStrokeGrad.Parent = DiscordStroke
+
+local DiscordPulseDot = Instance.new("Frame")
+DiscordPulseDot.Name = "PulseDot"
+DiscordPulseDot.AnchorPoint = Vector2.new(0, 0.5)
+DiscordPulseDot.Position = UDim2.new(0, 16, 0.5, 0)
+DiscordPulseDot.Size = UDim2.fromOffset(9, 9)
+DiscordPulseDot.BackgroundColor3 = Color3.fromRGB(120, 255, 195)
+DiscordPulseDot.BorderSizePixel = 0
+DiscordPulseDot.ZIndex = 107
+DiscordPulseDot.Parent = DiscordBtn
+
+local DiscordPulseCorner = Instance.new("UICorner")
+DiscordPulseCorner.CornerRadius = UDim.new(1, 0)
+DiscordPulseCorner.Parent = DiscordPulseDot
+
+local DiscordLabel = Instance.new("TextLabel")
+DiscordLabel.Name = "DiscordLabel"
+DiscordLabel.Position = UDim2.new(0, 30, 0, 0)
+DiscordLabel.Size = UDim2.new(1, -40, 1, 0)
+DiscordLabel.BackgroundTransparency = 1
+DiscordLabel.Text = "◈ سيرفر الدسكورد"
+DiscordLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+DiscordLabel.TextSize = 15
+DiscordLabel.Font = Enum.Font.GothamBold
+DiscordLabel.TextXAlignment = Enum.TextXAlignment.Center
+DiscordLabel.ZIndex = 107
+DiscordLabel.Parent = DiscordBtn
+
+task.spawn(function()
+	while DiscordPulseDot and DiscordPulseDot.Parent do
+		tween(DiscordPulseDot, TweenInfo.new(0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Size = UDim2.fromOffset(11, 11), BackgroundColor3 = Color3.fromRGB(175, 120, 255) })
+		task.wait(0.85)
+		if not (DiscordPulseDot and DiscordPulseDot.Parent) then break end
+		tween(DiscordPulseDot, TweenInfo.new(0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Size = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.fromRGB(120, 255, 195) })
+		task.wait(0.85)
+	end
+end)
+
+DiscordBtn.MouseEnter:Connect(function()
+	tween(DiscordAura, TweenInfo.new(0.2), { BackgroundTransparency = 0.42 })
+	tween(DiscordStroke, TweenInfo.new(0.2), { Thickness = 2.4, Transparency = 0 })
+	tween(DiscordBtn, TweenInfo.new(0.2), { Size = UDim2.new(0.435, 2, 0, 55), Position = UDim2.new(0.50, -1, 0, 279.5) })
+end)
+DiscordBtn.MouseLeave:Connect(function()
+	tween(DiscordAura, TweenInfo.new(0.2), { BackgroundTransparency = 0.78 })
+	tween(DiscordStroke, TweenInfo.new(0.2), { Thickness = 1.8, Transparency = 0.15 })
+	tween(DiscordBtn, TweenInfo.new(0.2), { Size = UDim2.new(0.435, 0, 0, 54), Position = UDim2.new(0.50, 0, 0, 280) })
+end)
+
+DiscordBtn.MouseButton1Click:Connect(function()
+	local copied = false
+	pcall(function()
+		if setclipboard then
+			setclipboard(DISCORD_INVITE)
+			copied = true
+		elseif toclipboard then
+			toclipboard(DISCORD_INVITE)
+			copied = true
+		end
+	end)
+
+	DiscordLabel.Text = copied and "✓ تم نسخ الرابط" or DISCORD_INVITE
+	DiscordPulseDot.BackgroundColor3 = Color3.fromRGB(65, 255, 150)
+	tween(DiscordStroke, TweenInfo.new(0.18), { Color = Color3.fromRGB(65, 255, 150), Thickness = 2.4 })
+	Status.Text = "DISCORD INVITE COPIED TO CLIPBOARD"
+	Status.TextColor3 = Color3.fromRGB(185, 130, 255)
+
+	task.wait(1.6)
+	if DiscordLabel and DiscordLabel.Parent then
+		DiscordLabel.Text = "◈ سيرفر الدسكورد"
+		tween(DiscordStroke, TweenInfo.new(0.25), { Color = Color3.fromRGB(185, 115, 255), Thickness = 1.8 })
+	end
+end)
+
+local FooterNote = Instance.new("TextLabel")
+FooterNote.Name = "FooterNote"
+FooterNote.Position = UDim2.new(0.065, 0, 1, -30)
+FooterNote.Size = UDim2.new(0.87, 0, 0, 20)
+FooterNote.BackgroundTransparency = 1
+FooterNote.Text = "NHYQ SECURITY  •  3 INVALID ATTEMPTS TRIGGER AUTO-KICK"
+FooterNote.TextColor3 = Color3.fromRGB(120, 120, 136)
+FooterNote.TextSize = 10.5
+FooterNote.Font = Enum.Font.GothamBold
+FooterNote.TextXAlignment = Enum.TextXAlignment.Center
+FooterNote.ZIndex = 104
+FooterNote.Parent = Main
+
+local failedAttempts = 0
+local isVerifying = false
+local activeBanSound = nil
+
+local function shakeWindow()
+	local origin = Main.Position
+	for i = 1, 5 do
+		local offsetX = (i % 2 == 0 and 7 or -7) * (1 - (i - 1) * 0.15)
+		Main.Position = origin + UDim2.fromOffset(offsetX, 0)
+		task.wait(0.035)
+	end
+	Main.Position = origin
+end
+
+local function triggerBanSequence()
+	isVerifying = true
+	Status.Text = "✕ SECURITY BREACH  •  BANNED (3 / 3 FAILED)"
+	Status.TextColor3 = Color3.fromRGB(255, 45, 65)
+	StrikeText.Text = "LOCKED: 0 / 3"
+	tween(ProgressFill, TweenInfo.new(0.25), { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(255, 25, 45) })
+
+	pcall(function()
+		local banSound = Instance.new("Sound")
+		banSound.Name = "NHYQ_BanSound"
+		banSound.SoundId = BAN_SOUND_ID
+		banSound.Volume = 3
+		banSound.Looped = true
+		banSound.Parent = SoundService
+		banSound:Play()
+		activeBanSound = banSound
+	end)
+
+	local BlackScreen = Instance.new("Frame")
+	BlackScreen.Name = "BanOverlay"
+	BlackScreen.Size = UDim2.fromScale(1, 1)
+	BlackScreen.BackgroundColor3 = Color3.fromRGB(4, 4, 6)
+	BlackScreen.BorderSizePixel = 0
+	BlackScreen.ZIndex = 99999
+	BlackScreen.Parent = ScreenGui
+
+	local BanCard = Instance.new("Frame")
+	BanCard.AnchorPoint = Vector2.new(0.5, 0.5)
+	BanCard.Position = UDim2.fromScale(0.5, 0.5)
+	BanCard.Size = UDim2.new(0.82, 0, 0, 210)
+	BanCard.BackgroundColor3 = Color3.fromRGB(14, 7, 10)
+	BanCard.BorderSizePixel = 0
+	BanCard.ZIndex = 100000
+	BanCard.Parent = BlackScreen
+
+	local BanCardCorner = Instance.new("UICorner")
+	BanCardCorner.CornerRadius = UDim.new(0, 18)
+	BanCardCorner.Parent = BanCard
+
+	local BanStroke = Instance.new("UIStroke")
+	BanStroke.Color = Color3.fromRGB(255, 30, 50)
+	BanStroke.Thickness = 2
+	BanStroke.Parent = BanCard
+
+	local KickMessage = Instance.new("TextLabel")
+	KickMessage.Size = UDim2.new(0.9, 0, 0.8, 0)
+	KickMessage.AnchorPoint = Vector2.new(0.5, 0.5)
+	KickMessage.Position = UDim2.fromScale(0.5, 0.5)
+	KickMessage.BackgroundTransparency = 1
+	KickMessage.TextColor3 = Color3.fromRGB(255, 55, 75)
+	KickMessage.TextSize = 22
+	KickMessage.Font = Enum.Font.GothamBold
+	KickMessage.Text = "لقد تجاوزت الحد المسموح للأخطاء (3 مرات).\nتم طردك من السكربت والماب!"
+	KickMessage.TextWrapped = true
+	KickMessage.ZIndex = 100001
+	KickMessage.Parent = BanCard
+
+	task.delay(5, function()
+		pcall(function()
+			if activeBanSound then
+				activeBanSound:Stop()
+				activeBanSound:Destroy()
+			end
+		end)
+		pcall(function()
+			_L:Kick("تم طردك بسبب إدخال الكีย์ خطأ 3 مرات!")
+		end)
+	end)
+end
+
+function VerifyKey()
+	if isVerifying then return end
+
+	local raw = KeyInput.Text
+	local entered = string.match(raw, "^%s*(.-)%s*$") or ""
+
+	if entered == "" then
+		Status.Text = "! PLEASE ENTER A KEY FIRST"
+		Status.TextColor3 = Color3.fromRGB(255, 130, 70)
+		tween(KeyStroke, TweenInfo.new(0.15), { Color = Color3.fromRGB(255, 130, 70) })
+		shakeWindow()
+		return
+	end
+
+	if entered == EXPECTED_KEY then
+		isVerifying = true
+		LockIcon.Text = "🔓"
+		Status.Text = "✓ ACCESS GRANTED  •  LOADING SCRIPT..."
+		Status.TextColor3 = Color3.fromRGB(55, 255, 135)
+		StrikeText.Text = "VERIFIED"
+		StrikeDot.BackgroundColor3 = Color3.fromRGB(55, 255, 135)
+		StrikeStroke.Color = Color3.fromRGB(55, 255, 135)
+
+		tween(KeyStroke, TweenInfo.new(0.22), { Color = Color3.fromRGB(55, 255, 135), Thickness = 2 })
+		tween(Verify, TweenInfo.new(0.22), { BackgroundColor3 = Color3.fromRGB(24, 175, 85) })
+		tween(ProgressFill, TweenInfo.new(0.35), { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(55, 255, 135) })
+
+		task.wait(0.85)
+
+		local fadeOut = tween(Main, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Size = UDim2.fromOffset(570, 360),
+			Position = UDim2.fromScale(0.5, 0.46)
+		})
+		tween(Background, TweenInfo.new(0.25), { BackgroundTransparency = 1 })
+		fadeOut.Completed:Wait()
+
+		Background:Destroy()
+
+		WelcomeBanner.Position = UDim2.new(0.5, 0, 0, -90)
+		TweenService:Create(
+			WelcomeBanner,
+			TweenInfo.new(0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+			{ Position = UDim2.new(0.5, 0, 0, 25) }
+		):Play()
+
+		LoadMainScript()
+
+		task.wait(5)
+		TweenService:Create(
+			WelcomeBanner,
+			TweenInfo.new(0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.In),
+			{ Position = UDim2.new(0.5, 0, 0, -90) }
+		):Play()
+	else
+		failedAttempts += 1
+		KeyInput.Text = ""
+
+		local remaining = MAX_ATTEMPTS - failedAttempts
+		if remaining > 0 then
+			Status.Text = "✕ INVALID KEY  •  REMAINING ATTEMPTS: " .. remaining
+			Status.TextColor3 = Color3.fromRGB(255, 65, 85)
+			StrikeText.Text = "ATTEMPTS: " .. remaining .. " / " .. MAX_ATTEMPTS
+
+			local failRatio = math.clamp(failedAttempts / MAX_ATTEMPTS, 0.15, 0.9)
+			tween(ProgressFill, TweenInfo.new(0.25), { Size = UDim2.new(failRatio, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(255, 55, 75) })
+			tween(KeyStroke, TweenInfo.new(0.15), { Color = Color3.fromRGB(255, 40, 60) })
+
+			shakeWindow()
+
+			task.delay(0.6, function()
+				if not isVerifying and KeyStroke and KeyStroke.Parent then
+					tween(KeyStroke, TweenInfo.new(0.25), { Color = Color3.fromRGB(220, 30, 45) })
+				end
+			end)
+		else
+			triggerBanSequence()
+		end
+	end
+end
+
+Verify.MouseButton1Click:Connect(VerifyKey)
+
+KeyInput.FocusLost:Connect(function(enterPressed)
+	if enterPressed then
+		VerifyKey()
+	end
+end)
+
+--==================================================
+-- LOADER SEQUENCE & TRANSITION TO KEY MENU
+--==================================================
+
+local loaderDone = false
+
+local function ShowKeySystemAfterLoader()
+	if loaderDone then return end
+	loaderDone = true
+
+	local fadeInfo = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	tweenLoader(LoaderFrame, fadeInfo, { BackgroundTransparency = 1 })
+	for _, child in ipairs(LoaderFrame:GetDescendants()) do
+		if child:IsA("TextLabel") or child:IsA("TextButton") then
+			tweenLoader(child, fadeInfo, { TextTransparency = 1 })
+		elseif child:IsA("ImageLabel") then
+			tweenLoader(child, fadeInfo, { ImageTransparency = 1 })
+		elseif child:IsA("Frame") then
+			tweenLoader(child, fadeInfo, { BackgroundTransparency = 1 })
+		elseif child:IsA("UIStroke") then
+			tweenLoader(child, fadeInfo, { Transparency = 1 })
+		end
+	end
+
+	task.wait(0.48)
+	if LoaderFrame and LoaderFrame.Parent then
+		LoaderFrame:Destroy()
+	end
+
+	Background.Visible = true
+	Main.Size = UDim2.fromOffset(550, 355)
+	Main.Position = UDim2.fromScale(0.5, 0.53)
+	tween(Main, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+		Size = UDim2.fromOffset(620, 410),
+		Position = UDim2.fromScale(0.5, 0.5)
+	})
+	tween(ProgressFill, TweenInfo.new(0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+		Size = UDim2.new(0.25, 0, 1, 0)
+	})
+end
+
+SkipButton.MouseButton1Click:Connect(function()
+	ShowKeySystemAfterLoader()
+end)
+
+task.spawn(function()
+	while not loaderDone and LoaderBgImage.Parent do
+		tweenLoader(LoaderBgImage, TweenInfo.new(3.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+			Size = UDim2.fromScale(1.13, 1.13),
+			Rotation = 1.2
+		})
+		tweenLoader(CrimsonAura, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+			Size = UDim2.fromOffset(500, 250),
+			BackgroundTransparency = 0.84
+		})
+		task.wait(1.2)
+		if loaderDone or not CrimsonAura.Parent then break end
+		tweenLoader(CrimsonAura, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+			Size = UDim2.fromOffset(420, 210),
+			BackgroundTransparency = 0.91
+		})
+		task.wait(2.0)
+		if loaderDone or not LoaderBgImage.Parent then break end
+		tweenLoader(LoaderBgImage, TweenInfo.new(3.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+			Size = UDim2.fromScale(1.08, 1.08),
+			Rotation = 0
+		})
+		task.wait(3.2)
+	end
+end)
+
+task.spawn(function()
+	while not loaderDone and BarShimmer.Parent do
+		BarShimmer.Position = UDim2.new(-0.35, 0, 0, 0)
+		tweenLoader(BarShimmer, TweenInfo.new(0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+			Position = UDim2.new(1.15, 0, 0, 0)
+		})
+		task.wait(1.05)
+	end
+end)
+
+task.spawn(function()
+	typeLoaderText(SubHeader, LOADER_SUBHEADER, 0.045, function() return loaderDone end)
+	if loaderDone then return end
+
+	tweenLoader(StageLabel, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		TextTransparency = 0.15
+	})
+
+	task.wait(0.2)
+	tweenLoader(TitleLabel, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0.5, 0, 0.4, 30),
+		TextTransparency = 0
+	})
+	tweenLoader(RightCrown, TweenInfo.new(0.36, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		TextTransparency = 0,
+		Position = UDim2.new(0.5, 132, 0.4, 24),
+		Rotation = 16
+	})
+	tweenLoader(LeftCrown, TweenInfo.new(0.36, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		TextTransparency = 0,
+		Position = UDim2.new(0.5, -132, 0.4, 24),
+		Rotation = -16
+	})
+	ShakeScreen()
+
+	task.wait(0.35)
+	if loaderDone then return end
+	tweenLoader(UnderLine, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+		Size = UDim2.fromOffset(304, 3),
+		Position = UDim2.new(0.5, 0, 0.4, 76)
+	})
+
+	task.wait(0.25)
+
+	for i = 1, 100 do
+		if loaderDone then return end
+		PercentLabel.Text = "Loading: " .. i .. "%"
+		FillBar.Size = UDim2.fromScale(i / 100, 1)
+
+		if i < 35 then
+			StageLabel.Text = "INITIALIZING NHYQ CORE"
+		elseif i < 75 then
+			StageLabel.Text = "SYNCING MODULES & ASSETS"
+		else
+			StageLabel.Text = "READY TO LAUNCH"
+		end
+
+		if i == SKIP_UNLOCK_PERCENT then
+			SkipButton.Visible = true
+		end
+
+		task.wait(0.022)
+	end
+
+	task.wait(0.35)
+	ShowKeySystemAfterLoader()
+end)
+
+--==================================================
+-- DRAG SYSTEM FOR KEY WINDOW
+--==================================================
+
+local dragging = false
+local dragStart
+local startPos
+
+local function updateDrag(input)
+	local delta = input.Position - dragStart
+	Main.Position = UDim2.new(
+		startPos.X.Scale,
+		startPos.X.Offset + delta.X,
+		startPos.Y.Scale,
+		startPos.Y.Offset + delta.Y
+	)
+end
+
+Main.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = Main.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+_U.InputChanged:Connect(function(input)
+	if dragging and (
+		input.UserInputType == Enum.UserInputType.MouseMovement
+		or input.UserInputType == Enum.UserInputType.Touch
+	) then
+		updateDrag(input)
+	end
+end)
