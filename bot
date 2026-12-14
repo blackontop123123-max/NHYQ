@@ -1185,7 +1185,7 @@ async def admin_err(ctx, error):
     elif isinstance(error, commands.BadArgument):
         await ctx.send("⚠️ تأكد من كتابة الأمر أو المنشن بشكل صحيح.")
 
-token = os.environ.get("TOKEN")
+token = os.environ.get("MTU4MTg3Mjc4NzQyMzg4NzM5Mg.GXegtN.CZNFj7wANwyf8tE54VyZ2h5FJI3FF_GfGQKwXM")
 if not token:
     raise RuntimeError("متغير البيئة TOKEN غير موجود!")
 
