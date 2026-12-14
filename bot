@@ -1,0 +1,1192 @@
+import discord
+from discord.ext import commands
+import json
+import random
+import os
+import time
+import asyncio
+
+intents = discord.Intents.default()
+intents.message_content = True
+intents.members = True
+
+bot = commands.Bot(command_prefix="!", intents=intents, help_command=None)
+
+WALLET_FILE = "nhyq_wallet.json"
+WELCOME_FILE = "welcome_config.json"
+START_TIME = time.time()
+
+CUSTOM_WELCOME_TEXT = "أهلاً بك في عالمنا! استمتع بالألعاب واجمع عملة NHYQ ونافس الأبطال."
+
+WELCOME_COLORS = {
+    "أحمر ناري": 0xFF1E38,
+    "أزرق ملكي": 0x1D4ED8,
+    "أخضر زمردي": 0x10B981,
+    "أصفر ذهبي": 0xF59E0B,
+    "بنفسجي": 0x8B5CF6,
+    "وردي": 0xEC4899,
+    "سماوي": 0x06B6D4,
+    "برتقالي": 0xF97316,
+    "أبيض نقي": 0xF8FAFC,
+    "داكن ليلي": 0x1E293B,
+}
+
+BOT_STATE = {
+    "games_enabled": True,
+    "maintenance": False
+}
+
+WALLET_CACHE = {}
+WELCOME_CONFIG = {}
+ACTIVE_FAST_WORD = None
+ACTIVE_CHESS_MATCHES = {}
+
+# --- حفظ وتحميل المحفظة ---
+def load_wallet():
+    global WALLET_CACHE
+    if not os.path.exists(WALLET_FILE):
+        WALLET_CACHE = {}
+        return WALLET_CACHE
+    try:
+        with open(WALLET_FILE, "r", encoding="utf-8") as f:
+            WALLET_CACHE = json.load(f)
+    except Exception:
+        WALLET_CACHE = {}
+    return WALLET_CACHE
+
+def save_wallet():
+    with open(WALLET_FILE, "w", encoding="utf-8") as f:
+        json.dump(WALLET_CACHE, f, ensure_ascii=False, indent=2)
+
+def add_nhyq(user_id: int, amount: int) -> int:
+    uid = str(user_id)
+    WALLET_CACHE[uid] = max(0, WALLET_CACHE.get(uid, 0) + amount)
+    save_wallet()
+    return WALLET_CACHE[uid]
+
+def set_nhyq(user_id: int, amount: int) -> int:
+    uid = str(user_id)
+    WALLET_CACHE[uid] = max(0, amount)
+    save_wallet()
+    return WALLET_CACHE[uid]
+
+def get_nhyq(user_id: int) -> int:
+    return WALLET_CACHE.get(str(user_id), 0)
+
+# --- حفظ وتحميل إعدادات الترحيب ---
+def load_welcome_config():
+    global WELCOME_CONFIG
+    if not os.path.exists(WELCOME_FILE):
+        WELCOME_CONFIG = {}
+        return WELCOME_CONFIG
+    try:
+        with open(WELCOME_FILE, "r", encoding="utf-8") as f:
+            WELCOME_CONFIG = json.load(f)
+    except Exception:
+        WELCOME_CONFIG = {}
+    return WELCOME_CONFIG
+
+def save_welcome_config():
+    with open(WELCOME_FILE, "w", encoding="utf-8") as f:
+        json.dump(WELCOME_CONFIG, f, ensure_ascii=False, indent=2)
+
+def get_guild_welcome(guild_id: int) -> dict:
+    gid = str(guild_id)
+    if gid not in WELCOME_CONFIG:
+        WELCOME_CONFIG[gid] = {
+            "channel_id": None,
+            "text": f"أهلاً بك {{mention}} في السيرفر! نورتنا.\n{CUSTOM_WELCOME_TEXT}",
+            "color_name": "أحمر ناري",
+            "color_hex": WELCOME_COLORS["أحمر ناري"]
+        }
+    else:
+        WELCOME_CONFIG[gid].setdefault("color_name", "أحمر ناري")
+        WELCOME_CONFIG[gid].setdefault("color_hex", WELCOME_COLORS.get(WELCOME_CONFIG[gid]["color_name"], 0xFF1E38))
+    return WELCOME_CONFIG[gid]
+
+def format_welcome_message(template: str, member: discord.Member, guild: discord.Guild) -> str:
+    return (
+        template
+        .replace("{mention}", member.mention)
+        .replace("{name}", member.display_name)
+        .replace("{id}", str(member.id))
+        .replace("{members}", str(guild.member_count))
+    )
+
+def build_welcome_embed(member: discord.Member, guild: discord.Guild, body_text: str, title: str = "🎉 ترحيب بعضو جديد", cfg: dict | None = None) -> discord.Embed:
+    cfg = cfg or get_guild_welcome(guild.id)
+    color_val = cfg.get("color_hex", 0xFF1E38)
+    embed = discord.Embed(
+        title=title,
+        description=body_text,
+        color=discord.Color(color_val)
+    )
+    embed.set_thumbnail(url=member.display_avatar.url)
+    embed.add_field(name="العضو", value=f"**{member.display_name}**", inline=True)
+    embed.add_field(name="الآيدي (ID)", value=f"`{member.id}`", inline=True)
+    embed.add_field(name="عدد أعضاء السيرفر", value=f"**{guild.member_count}** عضو", inline=True)
+    return embed
+
+def build_welcome_settings_embed(guild: discord.Guild, target_member: discord.Member) -> discord.Embed:
+    cfg = get_guild_welcome(guild.id)
+    ch_id = cfg.get("channel_id")
+    ch_txt = f"<#{ch_id}>" if ch_id else "غير محدد بعد"
+    color_name = cfg.get("color_name", "أحمر ناري")
+    raw_text = cfg.get("text", CUSTOM_WELCOME_TEXT)
+    preview_text = format_welcome_message(raw_text, target_member, guild)
+
+    embed = discord.Embed(
+        title="⚙️ إعدادات الترحيب",
+        description=(
+            "تحكم بكل إعدادات الترحيب من هنا:\n"
+            "1️⃣ **تعديل نص الترحيب** عبر الزر بالأسفل.\n"
+            "2️⃣ **تحديد الروم** اللي ينرسل بيه الترحيب من القائمة الأولى.\n"
+            "3️⃣ **اختيار لون الترحيب** من قائمة الألوان الثانية."
+        ),
+        color=discord.Color(cfg.get("color_hex", 0xFF1E38))
+    )
+    embed.add_field(name="📍 روم الترحيب", value=ch_txt, inline=True)
+    embed.add_field(name="🎨 لون الترحيب", value=f"**{color_name}**", inline=True)
+    embed.add_field(name="👤 العضو التجريبي", value=target_member.mention, inline=True)
+    embed.add_field(name="📝 نص الترحيب الحالي", value=f"```{raw_text[:900]}```", inline=False)
+    embed.add_field(name="👁️ معاينة الشكل", value=preview_text[:900], inline=False)
+    embed.set_footer(text="الرموز المتاحة: {mention}  {name}  {id}  {members}")
+    return embed
+
+# --- نافذة تعديل نص الترحيب ---
+class EditWelcomeTextModal(discord.ui.Modal, title="تعديل نص الترحيب"):
+    welcome_input = discord.ui.TextInput(
+        label="اكتب نص الترحيب اللي تريده",
+        style=discord.TextStyle.paragraph,
+        placeholder="مثال: أهلاً {mention} في السيرفر! العدد الآن {members}",
+        required=True,
+        max_length=1000
+    )
+
+    def __init__(self, guild: discord.Guild, target_member: discord.Member, parent_view):
+        super().__init__()
+        self.guild = guild
+        self.target_member = target_member
+        self.parent_view = parent_view
+        cfg = get_guild_welcome(guild.id)
+        self.welcome_input.default = cfg.get("text", CUSTOM_WELCOME_TEXT)
+
+    async def on_submit(self, interaction: discord.Interaction):
+        cfg = get_guild_welcome(self.guild.id)
+        cfg["text"] = self.welcome_input.value.strip()
+        save_welcome_config()
+        updated_embed = build_welcome_settings_embed(self.guild, self.target_member)
+        await interaction.response.edit_message(embed=updated_embed, view=self.parent_view)
+        await interaction.followup.send("✅ تم حفظ نص الترحيب الجديد بنجاح.", ephemeral=True)
+
+# --- قائمة اختيار روم الترحيب ---
+class WelcomeChannelSelect(discord.ui.Select):
+    def __init__(self, guild: discord.Guild, target_member: discord.Member, parent_view):
+        self.guild = guild
+        self.target_member = target_member
+        self.parent_view = parent_view
+
+        text_channels = [ch for ch in guild.text_channels][:25]
+        options = [
+            discord.SelectOption(
+                label=f"#{ch.name}"[:100],
+                value=str(ch.id),
+                description="إرسال الترحيب في هذا الروم"
+            )
+            for ch in text_channels
+        ]
+        if not options:
+            options = [discord.SelectOption(label="لا توجد رومات كتابية", value="none")]
+
+        super().__init__(
+            placeholder="📍 اختر الروم اللي ينرسل بيه الترحيب...",
+            min_values=1,
+            max_values=1,
+            options=options,
+            row=0
+        )
+
+    async def callback(self, interaction: discord.Interaction):
+        if self.values[0] == "none":
+            await interaction.response.send_message("⚠️ لا يوجد روم كتابي متاح.", ephemeral=True)
+            return
+        ch_id = int(self.values[0])
+        cfg = get_guild_welcome(self.guild.id)
+        cfg["channel_id"] = ch_id
+        save_welcome_config()
+        updated_embed = build_welcome_settings_embed(self.guild, self.target_member)
+        await interaction.response.edit_message(embed=updated_embed, view=self.parent_view)
+        await interaction.followup.send(f"✅ تم تحديد روم الترحيب إلى <#{ch_id}>.", ephemeral=True)
+
+# --- قائمة اختيار لون الترحيب ---
+class WelcomeColorSelect(discord.ui.Select):
+    def __init__(self, guild: discord.Guild, target_member: discord.Member, parent_view):
+        self.guild = guild
+        self.target_member = target_member
+        self.parent_view = parent_view
+
+        cfg = get_guild_welcome(guild.id)
+        current_color = cfg.get("color_name", "أحمر ناري")
+
+        options = [
+            discord.SelectOption(
+                label=color_name,
+                value=color_name,
+                default=(color_name == current_color),
+                description=f"لون الإطار: {color_name}"
+            )
+            for color_name in WELCOME_COLORS.keys()
+        ]
+
+        super().__init__(
+            placeholder="🎨 اختر لون الترحيب من القائمة...",
+            min_values=1,
+            max_values=1,
+            options=options,
+            row=1
+        )
+
+    async def callback(self, interaction: discord.Interaction):
+        chosen_color = self.values[0]
+        cfg = get_guild_welcome(self.guild.id)
+        cfg["color_name"] = chosen_color
+        cfg["color_hex"] = WELCOME_COLORS[chosen_color]
+        save_welcome_config()
+        updated_embed = build_welcome_settings_embed(self.guild, self.target_member)
+        await interaction.response.edit_message(embed=updated_embed, view=self.parent_view)
+        await interaction.followup.send(f"🎨 تم تغيير لون الترحيب إلى **{chosen_color}**.", ephemeral=True)
+
+# --- لوحة إعدادات الترحيب الكاملة ---
+class WelcomeSettingsView(discord.ui.View):
+    def __init__(self, guild: discord.Guild, target_member: discord.Member, owner_id: int):
+        super().__init__(timeout=120)
+        self.guild = guild
+        self.target_member = target_member
+        self.owner_id = owner_id
+
+        self.add_item(WelcomeChannelSelect(guild, target_member, self))
+        self.add_item(WelcomeColorSelect(guild, target_member, self))
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id and not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message("⚠️ هذه الإعدادات خاصة بمن فتحها أو بالإدارة.", ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label="✏️ تعديل نص الترحيب", style=discord.ButtonStyle.primary, row=2)
+    async def edit_text_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        modal = EditWelcomeTextModal(self.guild, self.target_member, self)
+        await interaction.response.send_modal(modal)
+
+    @discord.ui.button(label="📨 إرسال الترحيب الآن", style=discord.ButtonStyle.success, row=2)
+    async def send_now_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        cfg = get_guild_welcome(self.guild.id)
+        ch_id = cfg.get("channel_id")
+        target_channel = self.guild.get_channel(int(ch_id)) if ch_id else interaction.channel
+        if not target_channel:
+            await interaction.response.send_message("⚠️ الروم المحدد غير موجود.", ephemeral=True)
+            return
+        body = format_welcome_message(cfg.get("text", CUSTOM_WELCOME_TEXT), self.target_member, self.guild)
+        embed = build_welcome_embed(self.target_member, self.guild, body, title="🎉 ترحيب", cfg=cfg)
+        await target_channel.send(content=self.target_member.mention, embed=embed)
+        await interaction.response.send_message(f"✅ تم إرسال الترحيب في {target_channel.mention}.", ephemeral=True)
+
+# --- بيانات الألعاب ---
+COLORS = [
+    {"name": "أحمر", "emoji": "🔴"},
+    {"name": "أزرق", "emoji": "🔵"},
+    {"name": "أخضر", "emoji": "🟢"},
+    {"name": "أصفر", "emoji": "🟡"},
+]
+
+QUESTIONS = [
+    {"q": "ما هو أسرع حيوان بري في العالم؟", "opts": ["الأسد", "الفهد", "الحصان"], "ans": "الفهد", "reward": 15},
+    {"q": "كم عدد كواكب المجموعة الشمسية؟", "opts": ["7", "8", "9"], "ans": "8", "reward": 15},
+    {"q": "ما هو أكبر محيط في العالم؟", "opts": ["الأطلسي", "الهندي", "الهادئ"], "ans": "الهادئ", "reward": 15},
+    {"q": "كم يساوي ناتج 12 × 8؟", "opts": ["84", "96", "108"], "ans": "96", "reward": 15},
+]
+
+COUNTRIES = [
+    {"hint": "تشتهر بالأهرامات ونهر النيل وعاصمتها القاهرة", "opts": ["مصر", "العراق", "المغرب"], "ans": "مصر", "reward": 20},
+    {"hint": "بلد الرافدين دجلة والفرات وعاصمتها بغداد", "opts": ["الأردن", "العراق", "لبنان"], "ans": "العراق", "reward": 20},
+    {"hint": "تشتهر بالبرج الشهير إيفل وعاصمتها باريس", "opts": ["فرنسا", "إسبانيا", "إيطاليا"], "ans": "فرنسا", "reward": 20},
+    {"hint": "تقع في شرق آسيا وتشتهر بالتكنولوجيا والأنمي وعاصمتها طوكيو", "opts": ["كوريا الجنوبية", "اليابان", "الصين"], "ans": "اليابان", "reward": 20},
+]
+
+FAST_WORDS = ["NHYQ", "برق", "سرعة", "تحدي", "بطل", "أسطورة", "موبايل", "بايثون", "فوز", "شعلة"]
+
+DOMINO_TILES = [
+    {"tile": "[6 | 6]", "reward": 25},
+    {"tile": "[5 | 5]", "reward": 20},
+    {"tile": "[6 | 4]", "reward": 20},
+    {"tile": "[3 | 3]", "reward": 15},
+]
+
+# --- شطرنج حقيقية (رقعة 8x8 مع تحريك قطع حقيقي) ---
+INITIAL_BOARD = [
+    ["♜", "♞", "♝", "♛", "♚", "♝", "♞", "♜"],
+    ["♟", "♟", "♟", "♟", "♟", "♟", "♟", "♟"],
+    [".", ".", ".", ".", ".", ".", ".", "."],
+    [".", ".", ".", ".", ".", ".", ".", "."],
+    [".", ".", ".", ".", ".", ".", ".", "."],
+    [".", ".", ".", ".", ".", ".", ".", "."],
+    ["♙", "♙", "♙", "♙", "♙", "♙", "♙", "♙"],
+    ["♖", "♘", "♗", "♕", "♔", "♗", "♘", "♖"],
+]
+
+WHITE_PIECES = set("♖♘♗♕♔♙")
+BLACK_PIECES = set("♜♞♝♛♚♟")
+FILES = "abcdefgh"
+
+def clone_board(board):
+    return [row[:] for row in board]
+
+def parse_square(sq: str):
+    sq = sq.strip().lower()
+    if len(sq) != 2 or sq[0] not in FILES or sq[1] not in "12345678":
+        return None
+    col = FILES.index(sq[0])
+    row = 8 - int(sq[1])
+    return row, col
+
+def format_square(r, c):
+    return f"{FILES[c]}{8 - r}"
+
+def render_board(board) -> str:
+    lines = ["`  a b c d e f g h`"]
+    for idx, row in enumerate(board):
+        rank = 8 - idx
+        cells = " ".join(cell if cell != "." else "·" for cell in row)
+        lines.append(f"`{rank} {cells} {rank}`")
+    lines.append("`  a b c d e f g h`")
+    return "\n".join(lines)
+
+def is_own_piece(piece, turn_color):
+    if piece == ".":
+        return False
+    return (piece in WHITE_PIECES) if turn_color == "white" else (piece in BLACK_PIECES)
+
+def is_enemy_piece(piece, turn_color):
+    if piece == ".":
+        return False
+    return (piece in BLACK_PIECES) if turn_color == "white" else (piece in WHITE_PIECES)
+
+def is_valid_move(board, r1, c1, r2, c2, turn_color):
+    if (r1, c1) == (r2, c2):
+        return False
+    if not (0 <= r2 < 8 and 0 <= c2 < 8):
+        return False
+    piece = board[r1][c1]
+    target = board[r2][c2]
+    if not is_own_piece(piece, turn_color):
+        return False
+    if is_own_piece(target, turn_color):
+        return False
+
+    dr = r2 - r1
+    dc = c2 - c1
+    adr = abs(dr)
+    adc = abs(dc)
+
+    if piece == "♙":
+        if dc == 0 and target == ".":
+            if dr == -1:
+                return True
+            if r1 == 6 and dr == -2 and board[r1 - 1][c1] == ".":
+                return True
+        if adc == 1 and dr == -1 and is_enemy_piece(target, "white"):
+            return True
+        return False
+
+    if piece == "♟":
+        if dc == 0 and target == ".":
+            if dr == 1:
+                return True
+            if r1 == 1 and dr == 2 and board[r1 + 1][c1] == ".":
+                return True
+        if adc == 1 and dr == 1 and is_enemy_piece(target, "black"):
+            return True
+        return False
+
+    if piece in ("♘", "♞"):
+        return (adr, adc) in [(2, 1), (1, 2)]
+
+    if piece in ("♔", "♚"):
+        return adr <= 1 and adc <= 1
+
+    if piece in ("♖", "♜"):
+        if dr != 0 and dc != 0:
+            return False
+        step_r = 0 if dr == 0 else (1 if dr > 0 else -1)
+        step_c = 0 if dc == 0 else (1 if dc > 0 else -1)
+        cr, cc = r1 + step_r, c1 + step_c
+        while (cr, cc) != (r2, c2):
+            if board[cr][cc] != ".":
+                return False
+            cr += step_r
+            cc += step_c
+        return True
+
+    if piece in ("♗", "♝"):
+        if adr != adc:
+            return False
+        step_r = 1 if dr > 0 else -1
+        step_c = 1 if dc > 0 else -1
+        cr, cc = r1 + step_r, c1 + step_c
+        while (cr, cc) != (r2, c2):
+            if board[cr][cc] != ".":
+                return False
+            cr += step_r
+            cc += step_c
+        return True
+
+    if piece in ("♕", "♛"):
+        if dr != 0 and dc != 0 and adr != adc:
+            return False
+        step_r = 0 if dr == 0 else (1 if dr > 0 else -1)
+        step_c = 0 if dc == 0 else (1 if dc > 0 else -1)
+        cr, cc = r1 + step_r, c1 + step_c
+        while (cr, cc) != (r2, c2):
+            if board[cr][cc] != ".":
+                return False
+            cr += step_r
+            cc += step_c
+        return True
+
+    return False
+
+def get_all_legal_moves(board, turn_color):
+    moves = []
+    for r1 in range(8):
+        for c1 in range(8):
+            if is_own_piece(board[r1][c1], turn_color):
+                for r2 in range(8):
+                    for c2 in range(8):
+                        if is_valid_move(board, r1, c1, r2, c2, turn_color):
+                            moves.append((r1, c1, r2, c2))
+    return moves
+
+def apply_chess_move(board, r1, c1, r2, c2):
+    piece = board[r1][c1]
+    captured = board[r2][c2]
+    board[r2][c2] = piece
+    board[r1][c1] = "."
+    if piece == "♙" and r2 == 0:
+        board[r2][c2] = "♕"
+    elif piece == "♟" and r2 == 7:
+        board[r2][c2] = "♛"
+    return captured
+
+# --- تخمين اللون (أونو): ضد البوت أو ضد لاعب واحد ---
+class ColorGuessBotView(discord.ui.View):
+    def __init__(self, author_id: int, mode: str):
+        super().__init__(timeout=30)
+        self.author_id = author_id
+        self.mode = mode
+        self.secret_color = random.choice(COLORS)["name"] if mode == "bot_picks" else None
+
+    async def handle_choice(self, interaction: discord.Interaction, color_name: str):
+        if interaction.user.id != self.author_id:
+            await interaction.response.send_message("هذا التحدي مو إلك! اكتب `!تخمين_اللون`.", ephemeral=True)
+            return
+
+        for item in self.children:
+            item.disabled = True
+
+        if self.mode == "user_picks":
+            bot_guess = random.choice(COLORS)["name"]
+            if bot_guess != color_name:
+                bal = add_nhyq(interaction.user.id, 20)
+                msg = (
+                    f"🃏 **تخمين اللون (أونو - ضد البوت)**\n"
+                    f"أنت اخترت اللون: **{color_name}**\n"
+                    f"البوت خمّن: **{bot_guess}** (تخمينه خطأ!)\n"
+                    f"مبروك فزت وربحت **+20 NHYQ**! رصيدك: **`{bal} NHYQ`**"
+                )
+            else:
+                msg = (
+                    f"🃏 **تخمين اللون (أونو - ضد البوت)**\n"
+                    f"أنت اخترت اللون: **{color_name}**\n"
+                    f"البوت خمّنه صح (**{bot_guess}**)! حظ أوفر المرة الجاية."
+                )
+        else:
+            if color_name == self.secret_color:
+                bal = add_nhyq(interaction.user.id, 20)
+                msg = (
+                    f"🃏 **تخمين اللون (أونو - ضد البوت)**\n"
+                    f"تخمينك صح! اللون كان فعلاً **{self.secret_color}**.\n"
+                    f"ربحت **+20 NHYQ**! رصيدك: **`{bal} NHYQ`**"
+                )
+            else:
+                msg = (
+                    f"🃏 **تخمين اللون (أونو - ضد البوت)**\n"
+                    f"خمّنت **{color_name}**، بس اللون السري كان **{self.secret_color}**."
+                )
+
+        await interaction.response.edit_message(content=msg, embed=None, view=self)
+
+    @discord.ui.button(label="أحمر 🔴", style=discord.ButtonStyle.danger)
+    async def c_red(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.handle_choice(interaction, "أحمر")
+
+    @discord.ui.button(label="أزرق 🔵", style=discord.ButtonStyle.primary)
+    async def c_blue(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.handle_choice(interaction, "أزرق")
+
+    @discord.ui.button(label="أخضر 🟢", style=discord.ButtonStyle.success)
+    async def c_green(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.handle_choice(interaction, "أخضر")
+
+    @discord.ui.button(label="أصفر 🟡", style=discord.ButtonStyle.secondary)
+    async def c_yellow(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.handle_choice(interaction, "أصفر")
+
+class ColorGuessPvPView(discord.ui.View):
+    def __init__(self, p1_id: int, p2_id: int):
+        super().__init__(timeout=45)
+        self.p1_id = p1_id
+        self.p2_id = p2_id
+        self.p1_color = None
+        self.p2_guess = None
+
+    async def pick_color(self, interaction: discord.Interaction, color_name: str):
+        uid = interaction.user.id
+        if uid not in (self.p1_id, self.p2_id):
+            await interaction.response.send_message("هذا التحدي بين لاعبين فقط.", ephemeral=True)
+            return
+
+        if uid == self.p1_id:
+            if self.p1_color is not None:
+                await interaction.response.send_message("أنت اخترت لونك مسبقاً، انتظر اللاعب الثاني يخمن.", ephemeral=True)
+                return
+            self.p1_color = color_name
+            await interaction.response.send_message(f"تم تسجيل لونك السري ({color_name}) بسرية! دور الخصم يخمن.", ephemeral=True)
+            return
+
+        if uid == self.p2_id:
+            if self.p1_color is None:
+                await interaction.response.send_message("انتظر اللاعب الأول يختار لونه أولاً.", ephemeral=True)
+                return
+            self.p2_guess = color_name
+            for item in self.children:
+                item.disabled = True
+
+            if self.p2_guess == self.p1_color:
+                bal = add_nhyq(self.p2_id, 25)
+                txt = (
+                    f"🃏 **نتيجة تحدي تخمين اللون!**\n"
+                    f"الخصم خمّن اللون صح: **{self.p2_guess}**!\n"
+                    f"<@{self.p2_id}> فاز وربح **+25 NHYQ**! رصيده: **`{bal} NHYQ`**"
+                )
+            else:
+                bal = add_nhyq(self.p1_id, 25)
+                txt = (
+                    f"🃏 **نتيجة تحدي تخمين اللون!**\n"
+                    f"الخصم خمّن **{self.p2_guess}**، واللون الحقيقي كان **{self.p1_color}**.\n"
+                    f"<@{self.p1_id}> فاز وربح **+25 NHYQ**! رصيده: **`{bal} NHYQ`**"
+                )
+            await interaction.response.edit_message(content=txt, embed=None, view=self)
+
+    @discord.ui.button(label="أحمر 🔴", style=discord.ButtonStyle.danger)
+    async def r_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.pick_color(interaction, "أحمر")
+
+    @discord.ui.button(label="أزرق 🔵", style=discord.ButtonStyle.primary)
+    async def b_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.pick_color(interaction, "أزرق")
+
+    @discord.ui.button(label="أخضر 🟢", style=discord.ButtonStyle.success)
+    async def g_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.pick_color(interaction, "أخضر")
+
+    @discord.ui.button(label="أصفر 🟡", style=discord.ButtonStyle.secondary)
+    async def y_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.pick_color(interaction, "أصفر")
+
+# --- واجهة ألعاب أخرى ---
+class ChoiceGameView(discord.ui.View):
+    def __init__(self, author_id: int, correct_ans: str, reward: int, win_text: str, lose_text: str):
+        super().__init__(timeout=30)
+        self.author_id = author_id
+        self.correct_ans = correct_ans
+        self.reward = reward
+        self.win_text = win_text
+        self.lose_text = lose_text
+
+    def add_choice_buttons(self, options: list):
+        for opt in options:
+            btn = discord.ui.Button(label=opt, style=discord.ButtonStyle.primary)
+            btn.callback = self._make_cb(opt)
+            self.add_item(btn)
+
+    def _make_cb(self, chosen: str):
+        async def cb(interaction: discord.Interaction):
+            if interaction.user.id != self.author_id:
+                await interaction.response.send_message("هذا التحدي مو إلك! اكتب `!العاب` حتى تبدأ لعبتك.", ephemeral=True)
+                return
+
+            for item in self.children:
+                item.disabled = True
+
+            if chosen == self.correct_ans:
+                bal = add_nhyq(interaction.user.id, self.reward)
+                msg = f"{self.win_text}\nربحت **+{self.reward} NHYQ**! رصيدك الآن: **`{bal} NHYQ`**"
+            else:
+                msg = f"{self.lose_text}\nالجواب الصحيح كان: **{self.correct_ans}**."
+
+            await interaction.response.edit_message(content=msg, embed=None, view=self)
+        return cb
+
+class DominoView(discord.ui.View):
+    def __init__(self, author_id: int):
+        super().__init__(timeout=30)
+        self.author_id = author_id
+        self.winning_tile = random.choice(DOMINO_TILES)["tile"]
+        self.reward = 20
+
+    async def pick_tile(self, interaction: discord.Interaction, tile: str):
+        if interaction.user.id != self.author_id:
+            await interaction.response.send_message("هذه الدومنة مو إلك!", ephemeral=True)
+            return
+
+        for item in self.children:
+            item.disabled = True
+
+        if tile == self.winning_tile:
+            bal = add_nhyq(interaction.user.id, self.reward)
+            msg = f"🁣 **ضربة دومنة فائزة!** القطعة الرابحة كانت **{self.winning_tile}**.\nربحت **+{self.reward} NHYQ**! رصيدك: **`{bal} NHYQ`**"
+        else:
+            msg = f"🁣 ما حالفك الحظ! القطعة الرابحة كانت **{self.winning_tile}**."
+
+        await interaction.response.edit_message(content=msg, embed=None, view=self)
+
+    @discord.ui.button(label="[6 | 6]", style=discord.ButtonStyle.danger)
+    async def d1(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.pick_tile(interaction, "[6 | 6]")
+
+    @discord.ui.button(label="[5 | 5]", style=discord.ButtonStyle.primary)
+    async def d2(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.pick_tile(interaction, "[5 | 5]")
+
+    @discord.ui.button(label="[6 | 4]", style=discord.ButtonStyle.secondary)
+    async def d3(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.pick_tile(interaction, "[6 | 4]")
+
+    @discord.ui.button(label="[3 | 3]", style=discord.ButtonStyle.success)
+    async def d4(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self.pick_tile(interaction, "[3 | 3]")
+
+# --- قائمة الألعاب الرئيسية ---
+class GamesHubView(discord.ui.View):
+    def __init__(self, author_id: int):
+        super().__init__(timeout=60)
+        self.author_id = author_id
+
+    async def _guard(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.author_id:
+            await interaction.response.send_message("اكتب `!العاب` حتى تفتح قائمة الألعاب الخاصة بيك.", ephemeral=True)
+            return False
+        if not BOT_STATE["games_enabled"]:
+            await interaction.response.send_message("⛔ الألعاب متوقفة حالياً من الإدارة.", ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label="♟️ شطرنج", style=discord.ButtonStyle.danger, row=0)
+    async def chess_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        await interaction.response.defer()
+        await start_chess_match(interaction.channel, interaction.user, None)
+
+    @discord.ui.button(label="🃏 تخمين اللون", style=discord.ButtonStyle.primary, row=0)
+    async def color_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        mode = random.choice(["user_picks", "bot_picks"])
+        if mode == "user_picks":
+            desc = "اختر لونك من الأزرار جوه، والبوت يحاول يخمنه! إذا ما عرف يخمنه تفوز بـ **20 NHYQ**."
+        else:
+            desc = "البوت اختار لون سري! خمّن اللون الصحيح من الأزرار جوه واربح **20 NHYQ**."
+        embed = discord.Embed(title="🃏 تخمين اللون (أونو)", description=desc, color=discord.Color.blue())
+        await interaction.response.send_message(embed=embed, view=ColorGuessBotView(interaction.user.id, mode))
+
+    @discord.ui.button(label="🁣 دومنة", style=discord.ButtonStyle.secondary, row=0)
+    async def domino_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        embed = discord.Embed(
+            title="🁣 لعبة الدومنة",
+            description="اختر قطعة الدومنة الرابحة واربح **20 NHYQ**!",
+            color=discord.Color.dark_theme()
+        )
+        await interaction.response.send_message(embed=embed, view=DominoView(interaction.user.id))
+
+    @discord.ui.button(label="🧠 أسئلة", style=discord.ButtonStyle.success, row=1)
+    async def quiz_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        q = random.choice(QUESTIONS)
+        opts = q["opts"].copy()
+        random.shuffle(opts)
+        view = ChoiceGameView(
+            interaction.user.id,
+            q["ans"],
+            q["reward"],
+            "🧠 إجابة صحيحة وموفقة!",
+            "🧠 إجابة خاطئة هذه المرة."
+        )
+        view.add_choice_buttons(opts)
+        embed = discord.Embed(title="🧠 سؤال سريع", description=q["q"], color=discord.Color.green())
+        await interaction.response.send_message(embed=embed, view=view)
+
+    @discord.ui.button(label="🌍 تخمين بلدان", style=discord.ButtonStyle.primary, row=1)
+    async def country_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        c = random.choice(COUNTRIES)
+        opts = c["opts"].copy()
+        random.shuffle(opts)
+        view = ChoiceGameView(
+            interaction.user.id,
+            c["ans"],
+            c["reward"],
+            "🌍 خمنت البلد صح!",
+            "🌍 خمنت بلد ثاني هذه المرة."
+        )
+        view.add_choice_buttons(opts)
+        embed = discord.Embed(title="🌍 تخمين بلدان", description=f"**التلميح:** {c['hint']}", color=discord.Color.gold())
+        await interaction.response.send_message(embed=embed, view=view)
+
+    @discord.ui.button(label="⚡ أسرع", style=discord.ButtonStyle.danger, row=1)
+    async def fast_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        global ACTIVE_FAST_WORD
+        if not await self._guard(interaction):
+            return
+        word = random.choice(FAST_WORDS)
+        reward = 25
+        ACTIVE_FAST_WORD = {
+            "channel_id": interaction.channel.id,
+            "word": word,
+            "reward": reward,
+            "won": False
+        }
+        await interaction.response.send_message(
+            f"⚡ **تحدي الأسرع!** اكتب الكلمة التالية بالشات بأسرع وقت: **`{word}`**\nأول واحد يكتبها صح يربح **`{reward} NHYQ`**!"
+        )
+        await asyncio.sleep(15)
+        if ACTIVE_FAST_WORD and not ACTIVE_FAST_WORD["won"] and ACTIVE_FAST_WORD["word"] == word:
+            ACTIVE_FAST_WORD = None
+            await interaction.channel.send(f"⏱️ انتهى وقت تحدي كلمة **`{word}`** بدون فائز.")
+
+# --- تشغيل مباراة شطرنج حقيقية ---
+async def start_chess_match(channel, white_player: discord.Member, black_player: discord.Member | None):
+    board = clone_board(INITIAL_BOARD)
+    match = {
+        "white_id": white_player.id,
+        "black_id": black_player.id if black_player else None,
+        "vs_bot": black_player is None,
+        "turn": "white",
+        "board": board
+    }
+    ACTIVE_CHESS_MATCHES[channel.id] = match
+    opp_name = black_player.mention if black_player else "البوت 🤖"
+    embed = discord.Embed(
+        title="♟️ مباراة شطرنج حقيقية بدأت!",
+        description=(
+            f"**الأبيض:** {white_player.mention} | **الأسود:** {opp_name}\n"
+            f"اكتب حركتك بالشات بصيغة: **`e2 e4`** (من خانة إلى خانة)\n"
+            f"لإنهاء المباراة اكتب: **`!انسحاب`**\n\n"
+            f"{render_board(board)}"
+        ),
+        color=discord.Color.red()
+    )
+    await channel.send(embed=embed)
+
+# --- فحص حالة البوت ---
+@bot.check
+async def global_check(ctx):
+    always_ok = ["help", "حالة", "تشغيل_الالعاب", "ايقاف_الالعاب", "صيانة"]
+    if ctx.command and ctx.command.name in always_ok:
+        return True
+    if BOT_STATE["maintenance"] and not ctx.author.guild_permissions.administrator:
+        await ctx.send("🛠️ البوت حالياً في وضع الصيانة.")
+        return False
+    return True
+
+@bot.event
+async def on_ready():
+    load_wallet()
+    load_welcome_config()
+    await bot.change_presence(activity=discord.Game(name="!help | عملة NHYQ"))
+    print(f"البوت شغال وجاهز: {bot.user}")
+
+@bot.event
+async def on_member_join(member: discord.Member):
+    cfg = get_guild_welcome(member.guild.id)
+    channel_id = cfg.get("channel_id")
+    if not channel_id:
+        return
+    channel = member.guild.get_channel(int(channel_id))
+    if not channel:
+        return
+    body = format_welcome_message(cfg.get("text", CUSTOM_WELCOME_TEXT), member, member.guild)
+    embed = build_welcome_embed(member, member.guild, body, title="🎉 أهلاً بك في السيرفر", cfg=cfg)
+    await channel.send(content=member.mention, embed=embed)
+
+@bot.event
+async def on_message(message: discord.Message):
+    global ACTIVE_FAST_WORD
+    if message.author.bot:
+        return
+
+    if ACTIVE_FAST_WORD and not ACTIVE_FAST_WORD["won"]:
+        if message.channel.id == ACTIVE_FAST_WORD["channel_id"]:
+            if message.content.strip() == ACTIVE_FAST_WORD["word"]:
+                ACTIVE_FAST_WORD["won"] = True
+                target_word = ACTIVE_FAST_WORD["word"]
+                reward = ACTIVE_FAST_WORD["reward"]
+                ACTIVE_FAST_WORD = None
+                bal = add_nhyq(message.author.id, reward)
+                await message.channel.send(
+                    f"⚡ **أسرع كاتب!** {message.author.mention} كتب **`{target_word}`** أولاً وربح **+{reward} NHYQ**!\nرصيدك الحالي: **`{bal} NHYQ`**"
+                )
+
+    match = ACTIVE_CHESS_MATCHES.get(message.channel.id)
+    if match and not message.content.startswith("!"):
+        parts = message.content.strip().split()
+        if len(parts) == 2:
+            p1 = parse_square(parts[0])
+            p2 = parse_square(parts[1])
+            if p1 and p2:
+                turn = match["turn"]
+                expected_id = match["white_id"] if turn == "white" else match["black_id"]
+                if message.author.id != expected_id:
+                    await message.channel.send("⚠️ مو دورك حالياً في الشطرنج!")
+                    return
+
+                r1, c1 = p1
+                r2, c2 = p2
+                board = match["board"]
+                if not is_valid_move(board, r1, c1, r2, c2, turn):
+                    await message.channel.send("❌ حركة غير قانونية للقطعة أو المسار مسدود! جرّب حركة صحيحة مثل `e2 e4`.")
+                    return
+
+                captured = apply_chess_move(board, r1, c1, r2, c2)
+                if captured in ("♔", "♚"):
+                    winner_id = message.author.id
+                    bal = add_nhyq(winner_id, 35)
+                    ACTIVE_CHESS_MATCHES.pop(message.channel.id, None)
+                    win_msg = f"\n🏆 **كش ملك / أسر الملك!** <@{winner_id}> فاز بالمباراة وربح **+35 NHYQ**! رصيده: **`{bal} NHYQ`**"
+                    embed = discord.Embed(
+                        title="♟️ نهاية مباراة الشطرنج",
+                        description=f"{render_board(board)}{win_msg}",
+                        color=discord.Color.gold()
+                    )
+                    await message.channel.send(embed=embed)
+                    return
+
+                match["turn"] = "black" if turn == "white" else "white"
+
+                bot_move_txt = ""
+                if match["vs_bot"] and match["turn"] == "black":
+                    bot_moves = get_all_legal_moves(board, "black")
+                    if not bot_moves:
+                        bal = add_nhyq(match["white_id"], 35)
+                        ACTIVE_CHESS_MATCHES.pop(message.channel.id, None)
+                        await message.channel.send(f"🏆 البوت ما عنده حركات! فزت وربحت **+35 NHYQ**! رصيدك: **`{bal} NHYQ`**")
+                        return
+                    br1, bc1, br2, bc2 = random.choice(bot_moves)
+                    b_cap = apply_chess_move(board, br1, bc1, br2, bc2)
+                    bot_move_txt = f"\n🤖 حركة البوت: **`{format_square(br1, bc1)} -> {format_square(br2, bc2)}`**"
+                    if b_cap == "♔":
+                        ACTIVE_CHESS_MATCHES.pop(message.channel.id, None)
+                        await message.channel.send(f"🤖 البوت أسر الملك وفاز بالمباراة!\n{render_board(board)}")
+                        return
+                    match["turn"] = "white"
+
+                next_txt = "دورك (الأبيض ♔)" if match["turn"] == "white" else f"دور <@{match['black_id']}> (الأسود ♚)"
+                embed = discord.Embed(
+                    title="♟️ لوحة الشطرنج",
+                    description=f"آخر حركة: **`{parts[0].lower()} -> {parts[1].lower()}`**{bot_move_txt}\n{next_txt}\n\n{render_board(board)}",
+                    color=discord.Color.red()
+                )
+                await message.channel.send(embed=embed)
+                return
+
+    await bot.process_commands(message)
+
+@bot.command(name="help")
+async def help_cmd(ctx):
+    embed = discord.Embed(
+        title="📖 قائمة أوامر البوت ووظائفها",
+        description="البادئة: **`!`** — العملة: **`NHYQ`**",
+        color=discord.Color.red()
+    )
+    embed.add_field(
+        name="🎉 الترحيب والبطاقة",
+        value=(
+            "`!ترحيب [@عضو]` — فتح لوحة إعدادات الترحيب (تعديل نص الترحيب، تحديد الروم، اختيار اللون، وإرسال الترحيب).\n"
+            "`!روم_الترحيب #روم` — تحديد الروم مباشرة.\n"
+            "`!كلام_الترحيب <النص>` — تعديل نص الترحيب مباشرة.\n"
+            "`!معاينة_الترحيب` — عرض معاينة الترحيب الحالية.\n"
+            "`!بطاقة @عضو` — بطاقة منشن: صورة العضو، اسمه، الآيدي، عدد أعضاء السيرفر، وكلامك."
+        ),
+        inline=False
+    )
+    embed.add_field(
+        name="🎮 الألعاب والرصيد",
+        value=(
+            "`!العاب` — قائمة الألعاب الكاملة.\n"
+            "`!تخمين_اللون [@لاعب]` — تخمين أونو ضد البوت أو ضد لاعب واحد.\n"
+            "`!شطرنج [@لاعب]` — شطرنج حقيقية ضد البوت أو لاعب ممنشن.\n"
+            "`!انسحاب` — إنهاء مباراة الشطرنج الحالية.\n"
+            "`!رصيدي [@عضو]` / `!توب` — الرصيد والمتصدرين في **NHYQ**."
+        ),
+        inline=False
+    )
+    embed.add_field(
+        name="⚙️ الإدارة",
+        value=(
+            "`!حالة` — حالة البوت والسرعة ومدة التشغيل.\n"
+            "`!تشغيل_الالعاب` / `!ايقاف_الالعاب` — تشغيل أو إيقاف الألعاب.\n"
+            "`!صيانة` — وضع الصيانة.\n"
+            "`!منح @عضو <رقم>` / `!تصفير @عضو` — إدارة رصيد **NHYQ**."
+        ),
+        inline=False
+    )
+    await ctx.send(embed=embed)
+
+@bot.command(name="ترحيب")
+async def welcome_cmd(ctx, member: discord.Member = None):
+    target = member or ctx.author
+    embed = build_welcome_settings_embed(ctx.guild, target)
+    view = WelcomeSettingsView(ctx.guild, target, ctx.author.id)
+    await ctx.send(embed=embed, view=view)
+
+@bot.command(name="روم_الترحيب")
+@commands.has_permissions(administrator=True)
+async def set_welcome_channel_cmd(ctx, channel: discord.TextChannel = None):
+    if not channel and ctx.message.channel_mentions:
+        channel = ctx.message.channel_mentions[0]
+    if not channel:
+        await ctx.send("⚠️ منشن الروم اللي تريده، مثال: `!روم_الترحيب #الترحيب`")
+        return
+    cfg = get_guild_welcome(ctx.guild.id)
+    cfg["channel_id"] = channel.id
+    save_welcome_config()
+    await ctx.send(f"✅ تم تحديد روم الترحيب التلقائي إلى: {channel.mention}")
+
+@bot.command(name="كلام_الترحيب")
+@commands.has_permissions(administrator=True)
+async def set_welcome_text_cmd(ctx, *, text: str = None):
+    if not text:
+        await ctx.send(
+            "⚠️ اكتب الكلام اللي تريد يطلع بالترحيب بعد الأمر، مثال:\n"
+            "`!كلام_الترحيب نورت السيرفر {mention} يا بطل! عدد الأعضاء صار {members}`"
+        )
+        return
+    cfg = get_guild_welcome(ctx.guild.id)
+    cfg["text"] = text
+    save_welcome_config()
+    preview = format_welcome_message(text, ctx.author, ctx.guild)
+    await ctx.send(f"✅ تم حفظ كتابة الترحيب الجديدة!\n**المعاينة:**\n{preview}")
+
+@bot.command(name="معاينة_الترحيب")
+async def preview_welcome_cmd(ctx):
+    cfg = get_guild_welcome(ctx.guild.id)
+    ch_id = cfg.get("channel_id")
+    ch_txt = f"<#{ch_id}>" if ch_id else "غير محدد بعد"
+    color_name = cfg.get("color_name", "أحمر ناري")
+    raw_txt = cfg.get("text", CUSTOM_WELCOME_TEXT)
+    formatted = format_welcome_message(raw_txt, ctx.author, ctx.guild)
+    embed = build_welcome_embed(
+        ctx.author,
+        ctx.guild,
+        f"**الروم:** {ch_txt} | **اللون:** **{color_name}**\n\n{formatted}",
+        title="👁️ معاينة الترحيب",
+        cfg=cfg
+    )
+    await ctx.send(embed=embed)
+
+@bot.command(name="تخمين_اللون")
+async def guess_color_cmd(ctx):
+    if not BOT_STATE["games_enabled"]:
+        await ctx.send("⛔ الألعاب متوقفة حالياً.")
+        return
+
+    mentions = ctx.message.mentions
+    if len(mentions) > 1:
+        await ctx.send("⚠️ ميصير تسوي أكثر من منشن واحد! منشن لاعب واحد فقط أو اكتب `!تخمين_اللون` للعب ضد البوت.")
+        return
+
+    if len(mentions) == 1:
+        target = mentions[0]
+        if target.bot or target.id == ctx.author.id:
+            await ctx.send("⚠️ اختر لاعب حقيقي ثاني بمنشن واحد.")
+            return
+        embed = discord.Embed(
+            title="🃏 تحدي تخمين اللون (ضد لاعب)",
+            description=(
+                f"{ctx.author.mention} تحدى {target.mention}!\n"
+                f"1️⃣ {ctx.author.mention} يختار لونه السري من الأزرار.\n"
+                f"2️⃣ {target.mention} يخمن اللون ويربح **25 NHYQ** إذا عرفه (وإذا أخطأ يفوز {ctx.author.mention})."
+            ),
+            color=discord.Color.blue()
+        )
+        await ctx.send(embed=embed, view=ColorGuessPvPView(ctx.author.id, target.id))
+    else:
+        mode = random.choice(["user_picks", "bot_picks"])
+        desc = (
+            "اختر لونك من الأزرار جوه، والبوت يحاول يخمنه! إذا أخطأ البوت تفوز بـ **20 NHYQ**."
+            if mode == "user_picks" else
+            "البوت اختار لون سري! خمّن اللون من الأزرار جوه واربح **20 NHYQ**."
+        )
+        embed = discord.Embed(title="🃏 تخمين اللون (ضد البوت)", description=desc, color=discord.Color.blue())
+        await ctx.send(embed=embed, view=ColorGuessBotView(ctx.author.id, mode))
+
+@bot.command(name="شطرنج")
+async def chess_cmd(ctx):
+    if not BOT_STATE["games_enabled"]:
+        await ctx.send("⛔ الألعاب متوقفة حالياً.")
+        return
+
+    mentions = ctx.message.mentions
+    if len(mentions) > 1:
+        await ctx.send("⚠️ ميصير تسوي أكثر من منشن واحد! منشن لاعب واحد فقط أو اكتب `!شطرنج` للعب ضد البوت.")
+        return
+
+    opponent = mentions[0] if len(mentions) == 1 else None
+    if opponent and (opponent.bot or opponent.id == ctx.author.id):
+        await ctx.send("⚠️ اختر لاعب ثاني حقيقي لمنشن الشطرنج.")
+        return
+
+    await start_chess_match(ctx.channel, ctx.author, opponent)
+
+@bot.command(name="انسحاب")
+async def resign_cmd(ctx):
+    match = ACTIVE_CHESS_MATCHES.pop(ctx.channel.id, None)
+    if not match:
+        await ctx.send("ماكو مباراة شطرنج شغالة بهاي القناة.")
+        return
+    await ctx.send(f"🏳️ تم إنهاء مباراة الشطرنج بواسطة {ctx.author.mention}.")
+
+@bot.command(name="بطاقة")
+async def card_cmd(ctx, member: discord.Member = None):
+    if not member and ctx.message.mentions:
+        member = ctx.message.mentions[0]
+    if not member:
+        await ctx.send("⚠️ سوّي منشن للعضو حتى تطلع بطاقته، مثال: `!بطاقة @عضو`")
+        return
+
+    cfg = get_guild_welcome(ctx.guild.id)
+    body_text = format_welcome_message(cfg.get("text", CUSTOM_WELCOME_TEXT), member, ctx.guild)
+    embed = build_welcome_embed(
+        member,
+        ctx.guild,
+        f"**المنشن:** {member.mention}\n\n{body_text}",
+        title="🪪 بطاقة عضو السيرفر",
+        cfg=cfg
+    )
+    await ctx.send(content=member.mention, embed=embed)
+
+@bot.command(name="العاب")
+async def games_menu(ctx):
+    if not BOT_STATE["games_enabled"]:
+        await ctx.send("⛔ الألعاب متوقفة حالياً من الإدارة.")
+        return
+    embed = discord.Embed(
+        title="🎮 مركز ألعاب NHYQ",
+        description="اختر اللعبة من الأزرار جوه، أو استخدم `!تخمين_اللون @لاعب` و`!شطرنج @لاعب` للعب ضد لاعب:",
+        color=discord.Color.red()
+    )
+    embed.add_field(
+        name="الألعاب المتوفرة",
+        value="• **شطرنج** (حقيقية)\n• **تخمين اللون** (أونو)\n• **دومنة**\n• **أسئلة**\n• **تخمين بلدان**\n• **أسرع**",
+        inline=False
+    )
+    await ctx.send(embed=embed, view=GamesHubView(ctx.author.id))
+
+@bot.command(name="رصيدي")
+async def balance_cmd(ctx, member: discord.Member = None):
+    member = member or ctx.author
+    bal = get_nhyq(member.id)
+    embed = discord.Embed(title=f"💰 محفظة {member.display_name}", color=discord.Color.red())
+    embed.set_thumbnail(url=member.display_avatar.url)
+    embed.add_field(name="الرصيد الحالي", value=f"**`{bal} NHYQ`**", inline=True)
+    await ctx.send(embed=embed)
+
+@bot.command(name="توب")
+async def top_cmd(ctx):
+    if not WALLET_CACHE:
+        await ctx.send("ماكو رصيد مسجل لحد الآن! اكتب `!العاب` وابدأ العب.")
+        return
+    top_list = sorted(WALLET_CACHE.items(), key=lambda x: x[1], reverse=True)[:10]
+    lines = []
+    for i, (uid, bal) in enumerate(top_list, start=1):
+        m = ctx.guild.get_member(int(uid))
+        name = m.display_name if m else f"عضو ({uid})"
+        lines.append(f"**{i}.** {name} — **`{bal} NHYQ`**")
+    embed = discord.Embed(title="🏆 توب أغنياء NHYQ", description="\n".join(lines), color=discord.Color.red())
+    await ctx.send(embed=embed)
+
+@bot.command(name="حالة")
+async def status_cmd(ctx):
+    ping = round(bot.latency * 1000)
+    up = int(time.time() - START_TIME)
+    h, r = divmod(up, 3600)
+    m, s = divmod(r, 60)
+    embed = discord.Embed(title="📡 حالة البوت", color=discord.Color.red())
+    embed.add_field(name="السرعة", value=f"`{ping} ms`", inline=True)
+    embed.add_field(name="مدة التشغيل", value=f"`{h}h {m}m {s}s`", inline=True)
+    embed.add_field(name="الألعاب", value="مفعّلة ✅" if BOT_STATE["games_enabled"] else "متوقفة ⛔", inline=True)
+    embed.add_field(name="الصيانة", value="مفعّل 🛠️" if BOT_STATE["maintenance"] else "متوقف ✅", inline=True)
+    await ctx.send(embed=embed)
+
+@bot.command(name="تشغيل_الالعاب")
+@commands.has_permissions(administrator=True)
+async def enable_games_cmd(ctx):
+    BOT_STATE["games_enabled"] = True
+    await ctx.send("✅ تم تشغيل الألعاب.")
+
+@bot.command(name="ايقاف_الالعاب")
+@commands.has_permissions(administrator=True)
+async def disable_games_cmd(ctx):
+    BOT_STATE["games_enabled"] = False
+    await ctx.send("⛔ تم إيقاف الألعاب.")
+
+@bot.command(name="صيانة")
+@commands.has_permissions(administrator=True)
+async def maint_cmd(ctx):
+    BOT_STATE["maintenance"] = not BOT_STATE["maintenance"]
+    await ctx.send(f"وضع الصيانة الآن: **{'مفعّل 🛠️' if BOT_STATE['maintenance'] else 'متوقف ✅'}**")
+
+@bot.command(name="منح")
+@commands.has_permissions(administrator=True)
+async def grant_cmd(ctx, member: discord.Member, amount: int):
+    bal = add_nhyq(member.id, amount)
+    await ctx.send(f"تم تعديل رصيد {member.mention} بمقدار `{amount} NHYQ`. الرصيد الحالي: **`{bal} NHYQ`**.")
+
+@bot.command(name="تصفير")
+@commands.has_permissions(administrator=True)
+async def zero_cmd(ctx, member: discord.Member):
+    set_nhyq(member.id, 0)
+    await ctx.send(f"تم تصفير رصيد {member.mention} من عملة **NHYQ**.")
+
+@set_welcome_channel_cmd.error
+@set_welcome_text_cmd.error
+@grant_cmd.error
+@zero_cmd.error
+@enable_games_cmd.error
+@disable_games_cmd.error
+@maint_cmd.error
+async def admin_err(ctx, error):
+    if isinstance(error, commands.MissingPermissions):
+        await ctx.send("❌ هذا الأمر خاص بالإدارة.")
+    elif isinstance(error, commands.BadArgument):
+        await ctx.send("⚠️ تأكد من كتابة الأمر أو المنشن بشكل صحيح.")
+
+token = os.environ.get("TOKEN")
+if not token:
+    raise RuntimeError("متغير البيئة TOKEN غير موجود!")
+
+bot.run(token)
