@@ -1,7 +1,3 @@
---==================================================
--- NHYQ GLOBAL CHAT - shs09qp23 (DUAL PERSISTENT BACKGROUND SOCKETS)
---==================================================
-
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local CoreGui = game:GetService("CoreGui")
@@ -11,8 +7,9 @@ local SoundService = game:GetService("SoundService")
 local LocalPlayer = Players.LocalPlayer
 local Username = LocalPlayer.Name
 
-local ROOM_NAME_1 = "REX-Chat-Room8" -- نفس السيرفر
-local ROOM_NAME_2 = "REX-Chat-Room4" -- بغير سيرفر / غير ماب
+local TAG = "NHYQ"
+local ROOM_NAME_1 = "REX-Chat-Room8"
+local ROOM_NAME_2 = "REX-Chat-Room4"
 local ACTIVE_ROOM = ROOM_NAME_1
 
 local ENDPOINT = "wss://openfunproxy.zerdgeservers.workers.dev/ws"
@@ -29,22 +26,18 @@ if OldGui then
 end
 
 local Closed = false
-local Generation = 0
 local Connections = {}
 
--- نظام سوكيت منفصل لكل روم لتبقى الاتصالات حية في الخلفية معاً
 local Socket1 = nil
 local Socket2 = nil
-local SocketConnections1 = {}
-local SocketConnections2 = {}
 
 local HistoryRoom1 = {}
 local HistoryRoom2 = {}
 
 local MessageOrder = 0
 local BlockedPlayers = {}
-local RoomActivePlayers1 = {} 
-local RoomActivePlayers2 = {} 
+local RoomActivePlayers1 = {}
+local RoomActivePlayers2 = {}
 local IsNotificationsMuted = false
 local UnreadCount = 0
 
@@ -82,7 +75,7 @@ local HeaderTitle = Instance.new("TextLabel", HeaderBar)
 HeaderTitle.Size = UDim2.new(1, -145, 1, 0)
 HeaderTitle.Position = UDim2.new(0, 8, 0, 0)
 HeaderTitle.BackgroundTransparency = 1
-HeaderTitle.Text = "🔥 NHYQ CHAT"
+HeaderTitle.Text = TAG .. " CHAT"
 HeaderTitle.TextColor3 = Color3.fromRGB(255, 60, 60)
 HeaderTitle.TextSize = 9.5
 HeaderTitle.Font = Enum.Font.GothamBold
@@ -92,7 +85,7 @@ local Room1Btn = Instance.new("TextButton", HeaderBar)
 Room1Btn.Size = UDim2.new(0, 52, 0, 16)
 Room1Btn.Position = UDim2.new(1, -142, 0.5, -8)
 Room1Btn.BackgroundColor3 = Color3.fromRGB(160, 20, 20)
-Room1Btn.Text = "نفس السيرفر"
+Room1Btn.Text = "Room 1"
 Room1Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
 Room1Btn.TextSize = 7.5
 Room1Btn.Font = Enum.Font.GothamBold
@@ -102,7 +95,7 @@ local Room2Btn = Instance.new("TextButton", HeaderBar)
 Room2Btn.Size = UDim2.new(0, 52, 0, 16)
 Room2Btn.Position = UDim2.new(1, -86, 0.5, -8)
 Room2Btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-Room2Btn.Text = "غير سيرفر"
+Room2Btn.Text = "Room 2"
 Room2Btn.TextColor3 = Color3.fromRGB(200, 200, 200)
 Room2Btn.TextSize = 7.5
 Room2Btn.Font = Enum.Font.GothamBold
@@ -121,7 +114,7 @@ local SettingsBtn = Instance.new("TextButton", HeaderBar)
 SettingsBtn.Size = UDim2.new(0, 18, 0, 16)
 SettingsBtn.Position = UDim2.new(1, -26, 0.5, -8)
 SettingsBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-SettingsBtn.Text = "⚙️"
+SettingsBtn.Text = "S"
 SettingsBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 SettingsBtn.TextSize = 8.5
 Instance.new("UICorner", SettingsBtn).CornerRadius = UDim.new(0, 4)
@@ -155,7 +148,7 @@ local ActiveUsersLabel = Instance.new("TextLabel", ActiveUsersBar)
 ActiveUsersLabel.Size = UDim2.new(1, 0, 1, 0)
 ActiveUsersLabel.Position = UDim2.new(0, 4, 0, 0)
 ActiveUsersLabel.BackgroundTransparency = 1
-ActiveUsersLabel.Text = "⚡ المتصلين: جاري التحميل..."
+ActiveUsersLabel.Text = "Online: ..."
 ActiveUsersLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 ActiveUsersLabel.TextSize = 9.5
 ActiveUsersLabel.Font = Enum.Font.GothamBold
@@ -166,7 +159,7 @@ local TargetSelectorBtn = Instance.new("TextButton", ChatBarFrame)
 TargetSelectorBtn.Size = UDim2.new(0, 65, 0, 30)
 TargetSelectorBtn.Position = UDim2.new(0, 5, 1, -36)
 TargetSelectorBtn.BackgroundColor3 = Color3.fromRGB(20, 10, 10)
-TargetSelectorBtn.Text = "🌐 All"
+TargetSelectorBtn.Text = "All"
 TargetSelectorBtn.TextColor3 = Color3.fromRGB(255, 100, 100)
 TargetSelectorBtn.TextSize = 10
 TargetSelectorBtn.Font = Enum.Font.GothamBold
@@ -179,7 +172,7 @@ InputBox.Position = UDim2.new(0, 74, 1, -36)
 InputBox.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
 InputBox.BorderSizePixel = 0
 InputBox.ClearTextOnFocus = false
-InputBox.PlaceholderText = "اكتب رسالتك هنا..."
+InputBox.PlaceholderText = "Message..."
 InputBox.PlaceholderColor3 = Color3.fromRGB(140, 60, 60)
 InputBox.Text = ""
 InputBox.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -192,7 +185,7 @@ local SendBtn = Instance.new("TextButton", ChatBarFrame)
 SendBtn.Size = UDim2.new(0, 52, 0, 30)
 SendBtn.Position = UDim2.new(1, -56, 1, -36)
 SendBtn.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
-SendBtn.Text = "إرسال 🚀"
+SendBtn.Text = "Send"
 SendBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 SendBtn.TextSize = 10
 SendBtn.Font = Enum.Font.GothamBold
@@ -202,7 +195,7 @@ local ToggleBarBtn = Instance.new("TextButton")
 ToggleBarBtn.Size = UDim2.new(0, 38, 0, 38)
 ToggleBarBtn.Position = UDim2.new(0, 12, 0.5, -19)
 ToggleBarBtn.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
-ToggleBarBtn.Text = "💬"
+ToggleBarBtn.Text = "C"
 ToggleBarBtn.TextColor3 = Color3.fromRGB(255, 0, 0)
 ToggleBarBtn.TextSize = 15
 ToggleBarBtn.Active = true
@@ -259,17 +252,12 @@ local function GetUniqueColorForName(name)
     for i = 1, #name do
         hash = (hash * 31 + string.byte(name, i)) % 360
     end
-    local hue = hash / 360
-    local c = Color3.fromHSV(hue, 0.9, 1)
-    return c
+    return Color3.fromHSV(hash / 360, 0.9, 1)
 end
 
 local function GetUniqueColorHex(name)
     local c = GetUniqueColorForName(name)
-    local r = math.floor(c.R * 255)
-    local g = math.floor(c.G * 255)
-    local b = math.floor(c.B * 255)
-    return string.format("#%02X%02X%02X", r, g, b)
+    return string.format("#%02X%02X%02X", math.floor(c.R * 255), math.floor(c.G * 255), math.floor(c.B * 255))
 end
 
 local function updateTargetList()
@@ -297,12 +285,11 @@ local function updateActiveUsersDisplay()
         local hexColor = GetUniqueColorHex(pName)
         table.insert(namesTable, string.format("<font color=\"%s\">%s</font>", hexColor, pName))
     end
-    
     if #namesTable > 0 then
-        ActiveUsersLabel.Text = "⚡ فاتحي السكربت: " .. table.concat(namesTable, " | ")
+        ActiveUsersLabel.Text = "Online: " .. table.concat(namesTable, " | ")
     else
         local myHex = GetUniqueColorHex(Username)
-        ActiveUsersLabel.Text = "⚡ فاتحي السكربت: " .. string.format("<font color=\"%s\">%s</font>", myHex, Username)
+        ActiveUsersLabel.Text = "Online: " .. string.format("<font color=\"%s\">%s</font>", myHex, Username)
     end
     updateTargetList()
 end
@@ -314,7 +301,7 @@ local function showBubbleOnHead(targetName, msgText)
         if targetPlayer and targetPlayer.Character then
             local head = targetPlayer.Character:FindFirstChild("Head")
             if head then
-                ChatService:Chat(head, "[NHYQ] " .. msgText, Enum.ChatColor.Red)
+                ChatService:Chat(head, tostring(msgText), Enum.ChatColor.Red)
             end
         end
     end)
@@ -322,7 +309,6 @@ end
 
 local function PlayNotificationSoundAndBanner(senderName, msgText)
     if IsNotificationsMuted then return end
-
     pcall(function()
         local sound = Instance.new("Sound")
         sound.SoundId = SOUND_ID
@@ -341,7 +327,7 @@ local function PlayNotificationSoundAndBanner(senderName, msgText)
     NotifFrame.BackgroundTransparency = 0.05
     NotifFrame.BorderSizePixel = 0
     Instance.new("UICorner", NotifFrame).CornerRadius = UDim.new(0, 10)
-    
+
     local stroke = Instance.new("UIStroke", NotifFrame)
     stroke.Color = Color3.fromRGB(220, 20, 20)
     stroke.Thickness = 1.8
@@ -350,7 +336,7 @@ local function PlayNotificationSoundAndBanner(senderName, msgText)
     titleLbl.Size = UDim2.new(1, -22, 0, 18)
     titleLbl.Position = UDim2.new(0, 18, 0, 6)
     titleLbl.BackgroundTransparency = 1
-    titleLbl.Text = "💬 رسالة من: " .. senderName
+    titleLbl.Text = senderName
     titleLbl.TextColor3 = Color3.fromRGB(255, 90, 90)
     titleLbl.TextSize = 9.5
     titleLbl.Font = Enum.Font.GothamBold
@@ -368,7 +354,6 @@ local function PlayNotificationSoundAndBanner(senderName, msgText)
     msgLbl.TextTruncate = Enum.TextTruncate.AtEnd
 
     NotifFrame:TweenPosition(UDim2.new(1, -275, 0, 50), Enum.EasingDirection.Out, Enum.EasingStyle.Back, 0.4, true)
-
     task.delay(3.5, function()
         if NotifFrame and NotifFrame.Parent then
             NotifFrame:TweenPosition(UDim2.new(1, 280, 0, 50), Enum.EasingDirection.In, Enum.EasingStyle.Quad, 0.3, true)
@@ -378,10 +363,8 @@ local function PlayNotificationSoundAndBanner(senderName, msgText)
     end)
 end
 
--- إضافة رسالة وعرضها إذا كان الروم حالياً مفتوحاً، وتخزينها بالذاكرة دائماً
 local function AddMessage(roomName, Text, ColorOverride, isRemoteRoom)
     if Closed or not ChatGui.Parent then return end
-
     local targetHistory = (roomName == ROOM_NAME_1) and HistoryRoom1 or HistoryRoom2
     table.insert(targetHistory, {text = Text, color = ColorOverride, remote = isRemoteRoom})
     while #targetHistory > MAX_MESSAGES do
@@ -412,7 +395,6 @@ local function AddMessage(roomName, Text, ColorOverride, isRemoteRoom)
     end
 end
 
--- إعادة عرض الرسائل المخزنة عند التبديل بين الرومات
 local function RefreshChatDisplay()
     for _, child in ipairs(MiniScroll:GetChildren()) do
         if child:IsA("TextLabel") then
@@ -421,7 +403,6 @@ local function RefreshChatDisplay()
     end
 
     local currentHistory = (ACTIVE_ROOM == ROOM_NAME_1) and HistoryRoom1 or HistoryRoom2
-
     for _, msgData in ipairs(currentHistory) do
         MessageOrder += 1
         local Label = Instance.new("TextLabel")
@@ -451,10 +432,9 @@ local function SendPacket(roomName, Packet)
     if Closed then return false end
     local socket = (roomName == ROOM_NAME_1) and Socket1 or Socket2
     if not socket then return false end
-    local Success = pcall(function()
+    return pcall(function()
         socket:Send(HttpService:JSONEncode(Packet))
     end)
-    return Success
 end
 
 local function IsBlocked(Name)
@@ -463,22 +443,19 @@ end
 
 local function ProcessIncomingChat(roomName, senderName, rawText)
     if IsBlocked(senderName) then return end
-
     local userColorHex = GetUniqueColorHex(senderName)
     local isRemote = (roomName == ROOM_NAME_2)
-    
     local targetUser, actualMsg = rawText:match("^@([^:]+):%s*(.+)$")
     local formattedText = ""
 
     if targetUser and actualMsg then
         if targetUser:lower() == Username:lower() or senderName:lower() == Username:lower() then
-            formattedText = string.format("🔒 [<font color=\"%s\">%s</font> ➔ <font color=\"%s\">%s</font>]: %s", userColorHex, senderName, GetUniqueColorHex(targetUser), targetUser, actualMsg)
+            formattedText = string.format("[%s -> %s]: %s", senderName, targetUser, actualMsg)
             AddMessage(roomName, formattedText, nil, isRemote)
             if roomName == ROOM_NAME_1 then
                 showBubbleOnHead(senderName, actualMsg)
             end
             PlayNotificationSoundAndBanner(senderName, actualMsg)
-            
             if not ChatBarFrame.Visible and senderName ~= Username then
                 UnreadCount += 1
                 BadgeLabel.Text = tostring(UnreadCount)
@@ -509,7 +486,6 @@ local function HandleMessage(roomName, RawMessage)
     if not Success or type(Data) ~= "table" then return end
 
     local activePlayers = (roomName == ROOM_NAME_1) and RoomActivePlayers1 or RoomActivePlayers2
-
     if Data.type == "joined" then
         activePlayers[Username] = true
         if roomName == ACTIVE_ROOM then updateActiveUsersDisplay() end
@@ -524,7 +500,6 @@ local function HandleMessage(roomName, RawMessage)
             end
         end
         if roomName == ACTIVE_ROOM then updateActiveUsersDisplay() end
-
     elseif Data.type == "say" then
         if type(Data.username) == "string" then
             activePlayers[Data.username] = true
@@ -533,25 +508,19 @@ local function HandleMessage(roomName, RawMessage)
         if type(Data.payload) == "table" and Data.payload.type == "chat" then
             ProcessIncomingChat(roomName, tostring(Data.username), tostring(Data.payload.text))
         end
-
     elseif Data.type == "user-joined" then
-        local uName = tostring(Data.username)
-        activePlayers[uName] = true
+        activePlayers[tostring(Data.username)] = true
         if roomName == ACTIVE_ROOM then updateActiveUsersDisplay() end
-
     elseif Data.type == "user-left" then
-        local uName = tostring(Data.username)
-        activePlayers[uName] = nil
+        activePlayers[tostring(Data.username)] = nil
         if roomName == ACTIVE_ROOM then updateActiveUsersDisplay() end
     end
 end
 
--- تشغيل الاتصال الدائم لكل روم في الخلفية بشكل مستقل
 local function InitializeSockets()
     local wsConnect = WebSocket and WebSocket.connect or syn and syn.websocket and syn.websocket.connect or Krnl and Krnl.WebSocket and Krnl.WebSocket.connect
     if not wsConnect then return end
 
-    -- اتصال روم نفس السيرفر (Room 8)
     task.spawn(function()
         local success, res = pcall(function() return wsConnect(ENDPOINT) end)
         if success and res then
@@ -563,7 +532,6 @@ local function InitializeSockets()
         end
     end)
 
-    -- اتصال روم غير السيرفر (Room 4)
     task.spawn(function()
         local success, res = pcall(function() return wsConnect(ENDPOINT) end)
         if success and res then
@@ -576,30 +544,25 @@ local function InitializeSockets()
     end)
 end
 
--- أزرار التنقل بين الرومين (تبديل عرض الشاشة فقط بدون قطع الاتصالات الخلفية)
 table.insert(Connections, Room1Btn.MouseButton1Click:Connect(function()
     if ACTIVE_ROOM == ROOM_NAME_1 then return end
     ACTIVE_ROOM = ROOM_NAME_1
-    
     ChatBarFrame.Size = UDim2.new(0, 310, 0, 195)
     Room1Btn.BackgroundColor3 = Color3.fromRGB(160, 20, 20)
     Room1Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
     Room2Btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
     Room2Btn.TextColor3 = Color3.fromRGB(200, 200, 200)
-    
     RefreshChatDisplay()
 end))
 
 table.insert(Connections, Room2Btn.MouseButton1Click:Connect(function()
     if ACTIVE_ROOM == ROOM_NAME_2 then return end
     ACTIVE_ROOM = ROOM_NAME_2
-    
     ChatBarFrame.Size = UDim2.new(0, 360, 0, 230)
     Room2Btn.BackgroundColor3 = Color3.fromRGB(160, 20, 20)
     Room2Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
     Room1Btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
     Room1Btn.TextColor3 = Color3.fromRGB(200, 200, 200)
-    
     RefreshChatDisplay()
 end))
 
@@ -622,13 +585,12 @@ table.insert(Connections, TargetSelectorBtn.MouseButton1Click:Connect(function()
     updateTargetList()
     currentIndex = currentIndex + 1
     if currentIndex > #targetList then currentIndex = 1 end
-    
     local selected = targetList[currentIndex]
     if selected == "All" then
-        TargetSelectorBtn.Text = "🌐 All"
+        TargetSelectorBtn.Text = "All"
         TargetSelectorBtn.TextColor3 = Color3.fromRGB(255, 100, 100)
     else
-        TargetSelectorBtn.Text = "🔒 " .. selected:sub(1, 5)
+        TargetSelectorBtn.Text = selected:sub(1, 5)
         TargetSelectorBtn.TextColor3 = Color3.fromRGB(255, 50, 50)
     end
 end))
@@ -663,13 +625,12 @@ local function SendMessage()
     updateTargetList()
     local targetName = targetList[currentIndex] or "All"
     local finalPayloadText = Message
-
     if targetName ~= "All" then
         finalPayloadText = "@" .. targetName .. ": " .. Message
     end
 
     if #finalPayloadText > 100 then
-        AddMessage(ACTIVE_ROOM, "⚠️ الرسالة أطول من 100 حرف.", Color3.fromRGB(255, 80, 80), false)
+        AddMessage(ACTIVE_ROOM, "Max 100 chars.", Color3.fromRGB(255, 80, 80), false)
         return
     end
 
@@ -684,7 +645,7 @@ local function SendMessage()
     if SendSuccess then
         InputBox.Text = ""
     else
-        AddMessage(ACTIVE_ROOM, "❌ فشل الإرسال، جرب /reconnect", Color3.fromRGB(255, 50, 50), false)
+        AddMessage(ACTIVE_ROOM, "Send failed. Try /reconnect", Color3.fromRGB(255, 50, 50), false)
     end
 end
 
@@ -693,5 +654,14 @@ table.insert(Connections, InputBox.FocusLost:Connect(function(EnterPressed)
     if EnterPressed then SendMessage() end
 end))
 
--- بدء تشغيل الاتصالات الدائمة في الخلفية فوراً
+Env.NHYQChatClose = function()
+    Closed = true
+    for _, c in ipairs(Connections) do
+        pcall(function() c:Disconnect() end)
+    end
+    pcall(function() if Socket1 then Socket1:Close() end end)
+    pcall(function() if Socket2 then Socket2:Close() end end)
+    pcall(function() ChatGui:Destroy() end)
+end
+
 InitializeSockets()
